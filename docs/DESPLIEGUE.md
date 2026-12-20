@@ -120,4 +120,4 @@ Si tienes varias (por ejemplo, un dominio propio después), sepáralas con coma.
 ## Mantenimiento
 
 - Cada `git push` a `main` redespliega backend y frontend automáticamente.
-- Si cambias una entidad (tabla), actívala `DB_SYNCHRONIZE=true` solo el tiempo necesario, o aplica el cambio con SQL, y actualiza [BASE_DE_DATOS.md](BASE_DE_DATOS.md).
+- Si cambias una entidad (tabla), activa `DB_SYNCHRONIZE=true` solo el tiempo necesario, o aplica el cambio con SQL, y actualiza [BASE_DE_DATOS.md](BASE_DE_DATOS.md).
