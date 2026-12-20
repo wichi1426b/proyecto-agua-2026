@@ -1,6 +1,6 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router, NavigationEnd } from '@angular/router';
+import { RouterModule, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { WebsocketService } from '../services/websocket';
 
@@ -14,7 +14,6 @@ import { WebsocketService } from '../services/websocket';
 export class Sidebar implements OnInit, OnDestroy {
 
   collapsed = false;
-  openMenuId: string | null = null;
   alertasActivas = 0;
   private suscripciones: Subscription[] = [];
 
@@ -47,34 +46,22 @@ export class Sidebar implements OnInit, OnDestroy {
     this.navVisible = this.navSections
       .map((seccion) => ({
         ...seccion,
-        items: seccion.items.filter((i: any) => {
-          const permitidos = this.rolesPorItem[i.id];
-          return !permitidos || permitidos.includes(rol);
-        }),
+        items: seccion.items
+          .filter((i: any) => {
+            const permitidos = this.rolesPorItem[i.id];
+            return !permitidos || permitidos.includes(rol);
+          })
+          .map((i: any) => {
+            // Cada opcion es un boton que abre su pagina; las subsecciones viven como pestañas dentro de ella
+            let ruta: string = i.children?.[0]?.route || i.route || '';
+            // Normativa abre en el resumen general (no en el detalle de una norma)
+            if (i.id === 'normativa') ruta = '/normativa/resumen';
+            return { id: i.id, label: i.label, icon: i.icon, route: ruta, base: '/' + ruta.split('/')[1] };
+          }),
       }))
       .filter((seccion) => seccion.items.length > 0);
 
     this.escucharAlertas();
-    this.sincronizarMenuConUrl();
-    // Mantener abierto el menu de la seccion actual (tambien al recargar o entrar por URL)
-    this.suscripciones.push(
-      this.router.events.subscribe((e) => {
-        if (e instanceof NavigationEnd) this.sincronizarMenuConUrl();
-      })
-    );
-  }
-
-  private sincronizarMenuConUrl(): void {
-    if (this.collapsed) return;
-    const url = this.router.url;
-    for (const seccion of this.navVisible) {
-      for (const item of seccion.items as any[]) {
-        if (item.children?.some((c: any) => url.startsWith(c.route))) {
-          this.openMenuId = item.id;
-          return;
-        }
-      }
-    }
   }
 
   ngOnDestroy(): void {
@@ -245,40 +232,12 @@ export class Sidebar implements OnInit, OnDestroy {
   }
   toggleSidebar(): void {
     this.collapsed = !this.collapsed;
-    if (this.collapsed) this.openMenuId = null;
-  }
-
-  /**
-   * Clic en un menu padre: se abre su submenu y se navega a su primera opcion,
-   * asi la pagina carga de inmediato sin necesitar un segundo clic.
-   * Si ya estas dentro de esa seccion, el clic solo abre/cierra el submenu.
-   */
-  onParentClick(item: any): void {
-    const yaDentro = this.isParentActive(item);
-    if (yaDentro) {
-      this.openMenuId = this.openMenuId === item.id ? null : item.id;
-      return;
-    }
-    this.openMenuId = item.id;
-    const primera = item.children?.[0]?.route;
-    if (primera) this.router.navigate([primera]);
-  }
-
-  toggleMenu(id: string): void {
-    this.openMenuId = this.openMenuId === id ? null : id;
-  }
-
-  isOpen(id: string): boolean {
-    return this.openMenuId === id;
   }
 
   isParentActive(item: any): boolean {
     const url = this.router.url;
-    if (item.route) return url.startsWith(item.route);
-    if (item.children) {
-      return item.children.some((child: any) => url.startsWith(child.route));
-    }
-    return false;
+    const base: string = item.base || item.route;
+    return !!base && (url === base || url.startsWith(base + '/'));
   }
 
   navigateTo(route: string): void {
