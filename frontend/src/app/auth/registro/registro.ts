@@ -38,6 +38,7 @@ export class Registro implements AfterViewInit, OnDestroy {
   email = '';
   password = '';
   confirmarPassword = '';
+  codigoInvitacion = '';
   mostrarPassword = false;
 
   // Paso 2
@@ -195,6 +196,7 @@ export class Registro implements AfterViewInit, OnDestroy {
       email: this.email,
       password: this.password,
       zona: this.zona,
+      codigoInvitacion: this.codigoInvitacion.trim() || undefined,
     };
 
     this.apiService.registro(datos).subscribe({

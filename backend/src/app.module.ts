@@ -16,6 +16,8 @@ import { RedModule } from './red/red.module';
 import { AuditoriaModule } from './auditoria/auditoria.module';
 import { ConfiguracionModule } from './configuracion/configuracion.module';
 import { SerialModule } from './serial/serial.module';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
 
 @Module({
   imports: [
@@ -63,5 +65,7 @@ import { SerialModule } from './serial/serial.module';
     ConfiguracionModule,
     SerialModule,
   ],
+  controllers: [AppController], // expone /api/health
+  providers: [AppService],
 })
 export class AppModule {}

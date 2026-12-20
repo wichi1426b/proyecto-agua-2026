@@ -1,0 +1,43 @@
+# Blueprint de Render para el backend (opcional: tambien se puede crear a mano, ver docs/DESPLIEGUE.md)
+services:
+  - type: web
+    name: aquamonitor-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: SERIAL_ENABLED
+        value: "false"
+      - key: DB_SSL
+        value: "true"
+      - key: DB_SYNCHRONIZE        # true SOLO en el primer despliegue (crea las tablas); luego false
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: CORS_ORIGIN           # URL del frontend en Vercel
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_DATABASE
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: REGISTRO_CODIGO_INVITACION
+        sync: false

@@ -43,6 +43,8 @@ El archivo `.env` es personal y **nunca se sube a Git**.
 | `PORT` | Puerto de la API | `3000` |
 | `CORS_ORIGIN` | Orígenes del frontend permitidos (separados por coma) | `http://localhost:4200` |
 | `SERIAL_PORT`, `SERIAL_BAUD`, `SERIAL_ENABLED` | Arduino por USB (`SERIAL_ENABLED=false` en servidores) | `COM3`, `9600`, `true` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Administrador inicial en producción (en desarrollo se crean cuentas demo) | — |
+| `REGISTRO_ABIERTO`, `REGISTRO_CODIGO_INVITACION` | Cerrar el registro o exigir código de invitación | abierto, sin código |
 | `MQTT_*` | Broker MQTT (opcional) | — |
 
 ### URL de la API en el frontend

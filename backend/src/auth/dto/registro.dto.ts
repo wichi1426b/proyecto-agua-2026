@@ -27,4 +27,9 @@ export class RegistroDto {
   @IsOptional()
   @IsString()
   zona?: string;
+
+  // Solo se exige si el servidor define REGISTRO_CODIGO_INVITACION
+  @IsOptional()
+  @IsString()
+  codigoInvitacion?: string;
 }

@@ -12,6 +12,7 @@ Sistema web para monitorear tanques de agua, calidad (pH, turbidez, cloro, tempe
 | [docs/REQUISITOS.md](docs/REQUISITOS.md) | Programas y versiones que hay que instalar |
 | [docs/GUIA_INSTALACION.md](docs/GUIA_INSTALACION.md) | Paso a paso para clonar, configurar y correr el proyecto |
 | [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md) | Tablas, columnas y registro de cambios de la base de datos |
+| [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) | Publicar el sistema en línea con URL propia (Vercel + Render + MySQL en la nube) |
 
 ## Inicio rápido
 

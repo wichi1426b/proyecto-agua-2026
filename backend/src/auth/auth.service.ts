@@ -1,7 +1,8 @@
 import {
   Injectable, UnauthorizedException,
-  ConflictException, BadRequestException
+  ConflictException, BadRequestException, ForbiddenException, Logger
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
@@ -17,7 +18,10 @@ export class AuthService {
     @InjectRepository(Usuario)
     private usuarioRepo: Repository<Usuario>,
     private jwtService: JwtService,
+    private configService: ConfigService,
   ) {}
+
+  private readonly logger = new Logger(AuthService.name);
 
   async login(loginDto: LoginDto) {
     const { email, password } = loginDto;
@@ -65,7 +69,16 @@ export class AuthService {
   }
 
   async registro(registroDto: RegistroDto) {
-    const { email, ci, password, ...resto } = registroDto;
+    const { email, ci, password, codigoInvitacion, ...resto } = registroDto;
+
+    // Control de acceso al registro (demo en linea): cerrado o con codigo de invitacion
+    if (this.configService.get<string>('REGISTRO_ABIERTO') === 'false') {
+      throw new ForbiddenException('El registro esta cerrado por el momento');
+    }
+    const codigoRequerido = this.configService.get<string>('REGISTRO_CODIGO_INVITACION');
+    if (codigoRequerido && codigoInvitacion?.trim() !== codigoRequerido) {
+      throw new ForbiddenException('Codigo de invitacion invalido');
+    }
 
     // Verificar email unico
     const emailExiste = await this.usuarioRepo.findOne({ where: { email } });
@@ -110,15 +123,30 @@ export class AuthService {
   }
 
   async crearAdminInicial(): Promise<void> {
-    // Cuentas demo (se revisan/eliminan antes del despliegue publico)
-    const cuentas = [
-      { nombre: 'Administrador', apellido: 'Sistema', ci: '0000001',
-        email: 'admin@aquamonitor.bo', password: 'Admin123456', rol: RolUsuario.ADMINISTRADOR },
-      { nombre: 'Operador', apellido: 'Demo', ci: '0000002',
-        email: 'operador@aquamonitor.bo', password: 'Operador123456', rol: RolUsuario.OPERADOR },
-      { nombre: 'Usuario', apellido: 'Demo', ci: '0000003',
-        email: 'usuario@aquamonitor.bo', password: 'Usuario123456', rol: RolUsuario.USUARIO },
-    ];
+    type Cuenta = { nombre: string; apellido: string; ci: string; email: string; password: string; rol: RolUsuario };
+    let cuentas: Cuenta[];
+
+    if (this.configService.get<string>('NODE_ENV') === 'production') {
+      // Produccion: sin cuentas demo. El admin se define por variables de entorno.
+      const email = this.configService.get<string>('ADMIN_EMAIL');
+      const password = this.configService.get<string>('ADMIN_PASSWORD');
+      if (!email || !password) {
+        this.logger.warn('Produccion: define ADMIN_EMAIL y ADMIN_PASSWORD para crear el administrador inicial');
+        return;
+      }
+      cuentas = [{ nombre: 'Administrador', apellido: 'Sistema', ci: '0000001',
+        email, password, rol: RolUsuario.ADMINISTRADOR }];
+    } else {
+      // Desarrollo: cuentas demo
+      cuentas = [
+        { nombre: 'Administrador', apellido: 'Sistema', ci: '0000001',
+          email: 'admin@aquamonitor.bo', password: 'Admin123456', rol: RolUsuario.ADMINISTRADOR },
+        { nombre: 'Operador', apellido: 'Demo', ci: '0000002',
+          email: 'operador@aquamonitor.bo', password: 'Operador123456', rol: RolUsuario.OPERADOR },
+        { nombre: 'Usuario', apellido: 'Demo', ci: '0000003',
+          email: 'usuario@aquamonitor.bo', password: 'Usuario123456', rol: RolUsuario.USUARIO },
+      ];
+    }
 
     for (const c of cuentas) {
       const existe = await this.usuarioRepo.findOne({ where: { email: c.email } });
@@ -129,7 +157,7 @@ export class AuthService {
         password: await bcrypt.hash(password, 10),
         activo: true,
       }));
-      console.log(`Cuenta demo creada: ${c.email} / ${password}`);
+      this.logger.log(`Cuenta inicial creada: ${c.email}`);
     }
   }
 }

@@ -128,6 +128,12 @@
           </div>
         </div>
 
+        <div class="form-grupo">
+          <label class="form-label">Código de invitación (si te lo dieron)</label>
+          <input type="text" class="form-input" placeholder="Opcional"
+            [(ngModel)]="codigoInvitacion"/>
+        </div>
+
         <div class="mostrar-pass" (click)="mostrarPassword = !mostrarPassword">
           <div class="check-box" [class.checked]="mostrarPassword">
             <svg *ngIf="mostrarPassword" viewBox="0 0 12 12" fill="none" width="10" height="10">
