@@ -21,12 +21,12 @@ Versiones con las que el proyecto fue desarrollado y probado. Usa estas o superi
 
 **Backend:** NestJS 11, TypeORM 0.3, mysql2, Passport + JWT, bcrypt, Socket.IO, MQTT, SerialPort, ExcelJS, PDFKit, TypeScript 5.7.
 
-**Frontend:** Angular 21 (sin zone.js: cambios asíncronos requieren `ChangeDetectorRef.markForCheck()` o signals), Leaflet, socket.io-client, TypeScript 5.9, Vitest.
+**Frontend:** Angular 21 con zone.js (las páginas actualizan propiedades normales tras llamadas HTTP), Leaflet, socket.io-client, TypeScript 5.9, Vitest.
 
 ## Opcional (hardware)
 
-- Arduino con sensores (nivel HC-SR04, pH PH-4502C) conectado por USB. El puerto actual (`COM3`) está fijo en `backend/src/serial/serial.service.ts`.
-- Sin Arduino el sistema funciona igual en modo simulación.
+- Arduino con sensores (nivel HC-SR04, pH PH-4502C) conectado por USB. El puerto se configura en `backend/.env` con `SERIAL_PORT` (por defecto `COM3`).
+- Sin Arduino el sistema funciona igual en modo simulación. En servidores usa `SERIAL_ENABLED=false`.
 
 ## Puertos usados
 
@@ -39,4 +39,4 @@ Versiones con las que el proyecto fue desarrollado y probado. Usa estas o superi
 
 ## Sistemas operativos
 
-Probado en Windows 11. Debería funcionar igual en Linux y macOS (el puerto serial cambia: `COM3` → `/dev/ttyUSB0`).
+Probado en Windows 11. Debería funcionar igual en Linux y macOS (el puerto serial cambia: `SERIAL_PORT=/dev/ttyUSB0`).

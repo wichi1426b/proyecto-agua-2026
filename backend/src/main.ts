@@ -6,6 +6,7 @@ import { ZonasService } from './zonas/zonas.service';
 import { CalidadService } from './calidad/calidad.service';
 import { RedService } from './red/red.service';
 import { AuditoriaService } from './auditoria/auditoria.service';
+import { validarOrigen } from './config/cors';
 import { ConfiguracionService } from './configuracion/configuracion.service';
 
 async function bootstrap() {
@@ -20,7 +21,7 @@ async function bootstrap() {
   }));
 
   app.enableCors({
-    origin: 'http://localhost:4200',
+    origin: validarOrigen,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
     credentials: true,
   });

@@ -8,10 +8,11 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { Logger } from '@nestjs/common';
+import { validarOrigen } from '../config/cors';
 
 @WebSocketGateway({
   cors: {
-    origin: 'http://localhost:4200',
+    origin: validarOrigen,
     credentials: true,
   },
   namespace: '/aquamonitor',

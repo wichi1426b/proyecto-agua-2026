@@ -33,7 +33,15 @@ import { SerialModule } from './serial/serial.module';
         password: configService.get<string>('DB_PASSWORD'),
         database: configService.get<string>('DB_DATABASE'),
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
-        synchronize: true,
+        // En produccion NO se sincroniza el esquema automaticamente.
+        // Fuerza con DB_SYNCHRONIZE=true/false; por defecto solo fuera de produccion.
+        synchronize: configService.get<string>('DB_SYNCHRONIZE') !== undefined
+          ? configService.get<string>('DB_SYNCHRONIZE') === 'true'
+          : configService.get<string>('NODE_ENV') !== 'production',
+        // Bases en la nube (Aiven, Railway, etc.) suelen exigir SSL: DB_SSL=true
+        ssl: configService.get<string>('DB_SSL') === 'true'
+          ? { rejectUnauthorized: false }
+          : undefined,
         logging: false,
         charset: 'utf8mb4',
       }),

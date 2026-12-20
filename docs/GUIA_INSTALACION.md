@@ -32,6 +32,25 @@ Abre `backend/.env` y completa al menos:
 
 El archivo `.env` es personal y **nunca se sube a Git**.
 
+### Variables de entorno del backend
+
+| Variable | Para qué sirve | Por defecto |
+|---|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` | Conexión a MySQL | — |
+| `DB_SYNCHRONIZE` | Crear/alterar tablas automáticamente | `true` salvo `NODE_ENV=production` |
+| `DB_SSL` | `true` si la base en la nube exige SSL | desactivado |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | Firma y duración del token | — |
+| `PORT` | Puerto de la API | `3000` |
+| `CORS_ORIGIN` | Orígenes del frontend permitidos (separados por coma) | `http://localhost:4200` |
+| `SERIAL_PORT`, `SERIAL_BAUD`, `SERIAL_ENABLED` | Arduino por USB (`SERIAL_ENABLED=false` en servidores) | `COM3`, `9600`, `true` |
+| `MQTT_*` | Broker MQTT (opcional) | — |
+
+### URL de la API en el frontend
+
+Se define en `frontend/src/environments/`:
+- `environment.ts` → desarrollo (`npm start`), apunta a `http://localhost:3000/api`.
+- `environment.prod.ts` → producción (`npm run build`), se reemplaza automáticamente.
+
 ## 4. Instalar y correr el backend
 
 ```bash

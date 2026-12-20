@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { SerialPort } from 'serialport';
 import { ReadlineParser } from '@serialport/parser-readline';
 import { TanquesService } from '../tanques/tanques.service';
@@ -14,18 +15,28 @@ export class SerialService implements OnModuleInit, OnModuleDestroy {
   private parser: ReadlineParser | null = null;
   private conectado = false;
 
-  // TODO: cambiar COM3 si cambia el puerto del Arduino
-  private readonly PUERTO_COM = 'COM3';
-  private readonly BAUD_RATE = 9600;
+  // Configurables por .env: SERIAL_PORT (COM3, /dev/ttyUSB0...), SERIAL_BAUD, SERIAL_ENABLED
+  private readonly PUERTO_COM: string;
+  private readonly BAUD_RATE: number;
+  private readonly HABILITADO: boolean;
 
   constructor(
+    private configService: ConfigService,
     private tanquesService: TanquesService,
     private alertasService: AlertasService,
     private calidadService: CalidadService,
     private wsGateway: WebsocketGateway,
-  ) {}
+  ) {
+    this.PUERTO_COM = this.configService.get<string>('SERIAL_PORT') || 'COM3';
+    this.BAUD_RATE = Number(this.configService.get<string>('SERIAL_BAUD')) || 9600;
+    this.HABILITADO = this.configService.get<string>('SERIAL_ENABLED') !== 'false';
+  }
 
   onModuleInit() {
+    if (!this.HABILITADO) {
+      this.logger.log('Puerto serial deshabilitado (SERIAL_ENABLED=false) — modo simulacion');
+      return;
+    }
     this.conectarArduino();
   }
 
@@ -117,7 +128,7 @@ export class SerialService implements OnModuleInit, OnModuleDestroy {
             tanqueNombre: tanque.nombre,
             zona: tanque.zona,
             ph: parseFloat(datos.ph),
-            dispositivoId: 'arduino-serial-COM3',
+            dispositivoId: `arduino-serial-${this.PUERTO_COM}`,
           });
         }
 

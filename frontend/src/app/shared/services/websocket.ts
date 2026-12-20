@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import { Subject, BehaviorSubject } from 'rxjs';
 import { io, Socket } from 'socket.io-client';
+import { environment } from '../../../environments/environment';
 
 export interface LecturaNivel {
   tanqueId: number;
@@ -35,7 +36,7 @@ export interface AlertaNueva {
 export class WebsocketService implements OnDestroy {
 
   private socket: Socket | null = null;
-  private readonly URL = 'http://localhost:3000/aquamonitor';
+  private readonly URL = environment.wsUrl;
 
   // Subjects para cada tipo de evento
   lecturaNivel$ = new Subject<LecturaNivel>();

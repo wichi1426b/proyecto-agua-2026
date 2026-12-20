@@ -53,12 +53,20 @@ export class CalidadService {
   }
 
   async findUltimas(): Promise<CalidadAgua[]> {
-    // Obtener ultima lectura de cada tanque
+    // Ultima medicion de cada tanque (compatible con MySQL:
+    // la de mayor id por tanque, que coincide con la mas reciente)
     return this.calidadRepo
       .createQueryBuilder('c')
-      .distinctOn(['c.tanqueId'])
-      .orderBy('c.tanqueId')
-      .addOrderBy('c.fechaMedicion', 'DESC')
+      .where((qb) => {
+        const ultimas = qb
+          .subQuery()
+          .select('MAX(c2.id)')
+          .from(CalidadAgua, 'c2')
+          .groupBy('c2.tanqueId')
+          .getQuery();
+        return `c.id IN ${ultimas}`;
+      })
+      .orderBy('c.tanqueId', 'ASC')
       .getMany();
   }
 
