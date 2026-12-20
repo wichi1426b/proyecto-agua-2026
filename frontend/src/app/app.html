@@ -1,0 +1,6 @@
+<div class="app-layout">
+  <app-sidebar *ngIf="mostrarSidebar()"></app-sidebar>
+  <main class="main-content" [class.sin-sidebar]="!mostrarSidebar()">
+    <router-outlet />
+  </main>
+</div>

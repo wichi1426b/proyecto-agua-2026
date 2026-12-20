@@ -1,0 +1,159 @@
+<div class="login-wrap">
+
+  <div class="login-left">
+    <div class="login-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 2C8 8 5 11 5 15a7 7 0 0014 0c0-4-3-7-7-13z"
+            fill="#e8f4fd" opacity="0.9"/>
+          <path d="M9 16c0 1.66 1.34 3 3 3"
+            stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-nombre">AquaMonitor</div>
+        <div class="brand-sub">Sistema de Gestión Hídrica</div>
+      </div>
+    </div>
+
+    <div class="login-info">
+      <h1 class="login-titulo">Gestión inteligente<br>del agua potable</h1>
+      <p class="login-desc">
+        Monitoreo en tiempo real de la red hídrica de Potosí.
+        Control de tanques, calidad del agua y alertas automáticas.
+      </p>
+
+      <div class="features-lista">
+        <div class="feature-item">
+          <div class="feature-dot"></div>
+          <span>Monitoreo IoT en tiempo real</span>
+        </div>
+        <div class="feature-item">
+          <div class="feature-dot"></div>
+          <span>Control de calidad del agua (pH, turbidez)</span>
+        </div>
+        <div class="feature-item">
+          <div class="feature-dot"></div>
+          <span>Alertas automáticas por zona</span>
+        </div>
+        <div class="feature-item">
+          <div class="feature-dot"></div>
+          <span>Cumplimiento normativa boliviana</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="login-footer-info">
+      <span>ISO 24512</span>
+      <span class="sep">·</span>
+      <span>ISO 27001</span>
+      <span class="sep">·</span>
+      <span>Ley 2066</span>
+      <span class="sep">·</span>
+      <span>DS 24176</span>
+    </div>
+  </div>
+
+  <div class="login-right">
+    <div class="login-card">
+
+      <div class="card-header">
+        <h2 class="card-titulo">Iniciar sesión</h2>
+        <p class="card-sub">Ingresa tus credenciales para acceder al sistema</p>
+      </div>
+
+      <div class="form-grupo">
+        <label class="form-label">Correo electrónico</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="4" width="20" height="16" rx="2"
+              stroke="#4a7fa8" stroke-width="1.5"/>
+            <path d="M2 7l10 7 10-7"
+              stroke="#4a7fa8" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <input
+            type="email"
+            class="form-input"
+            placeholder="correo@aquamonitor.bo"
+            [(ngModel)]="email"
+            (keyup.enter)="iniciarSesion()"/>
+        </div>
+      </div>
+
+      <div class="form-grupo">
+        <label class="form-label">Contraseña</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 24 24" fill="none">
+            <rect x="5" y="11" width="14" height="10" rx="2"
+              stroke="#4a7fa8" stroke-width="1.5"/>
+            <path d="M8 11V7a4 4 0 018 0v4"
+              stroke="#4a7fa8" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <input
+            [type]="mostrarPassword ? 'text' : 'password'"
+            class="form-input"
+            placeholder="••••••••"
+            [(ngModel)]="password"
+            (keyup.enter)="iniciarSesion()"/>
+          <button class="toggle-pass" (click)="togglePassword()">
+            <svg *ngIf="!mostrarPassword" viewBox="0 0 24 24" fill="none" width="16" height="16">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                stroke="#4a7fa8" stroke-width="1.5"/>
+              <circle cx="12" cy="12" r="3"
+                stroke="#4a7fa8" stroke-width="1.5"/>
+            </svg>
+            <svg *ngIf="mostrarPassword" viewBox="0 0 24 24" fill="none" width="16" height="16">
+              <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19M1 1l22 22"
+                stroke="#4a7fa8" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="error" class="error-msg">
+        <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+          <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+          <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        {{ error }}
+      </div>
+
+      <button class="btn-login" (click)="iniciarSesion()" [disabled]="cargando">
+        <span *ngIf="!cargando">Iniciar sesión</span>
+        <span *ngIf="cargando" class="spinner-wrap">
+          <span class="spinner"></span>
+          Verificando...
+        </span>
+      </button>
+
+      <div class="divider-texto">
+        <span>¿No tienes cuenta?</span>
+      </div>
+
+      <button class="btn-registro" (click)="irARegistro()">
+        Crear cuenta nueva
+      </button>
+
+      <!-- Accesos rápidos para demo -->
+      <div class="demo-accesos">
+        <p class="demo-titulo">Accesos de prueba</p>
+        <div class="demo-lista">
+          <div class="demo-item" (click)="email='admin@aquamonitor.bo'; password='Admin123456'">
+            <span class="demo-rol admin">Admin</span>
+            <span class="demo-email">admin@aquamonitor.bo</span>
+          </div>
+          <div class="demo-item" (click)="email='operador@aquamonitor.bo'; password='Operador123456'">
+            <span class="demo-rol operador">Operador</span>
+            <span class="demo-email">operador@aquamonitor.bo</span>
+          </div>
+          <div class="demo-item" (click)="email='usuario@aquamonitor.bo'; password='Usuario123456'">
+            <span class="demo-rol usuario">Usuario</span>
+            <span class="demo-email">usuario@aquamonitor.bo</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

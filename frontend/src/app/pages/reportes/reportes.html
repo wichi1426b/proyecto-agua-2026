@@ -1,0 +1,556 @@
+<div class="reportes-page">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-titulo">Reportes y Auditoría</h1>
+      <p class="page-sub">
+        ISO 24510 — ISO 24512 — DS 24176 — Ley 2066 — Ley 300
+      </p>
+    </div>
+    <button class="btn-nuevo" (click)="tabActual = 'exportar'">
+      <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"
+          stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+        <polyline points="7,10 12,15 17,10"
+          stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="12" y1="15" x2="12" y2="3"
+          stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      Generar reporte
+    </button>
+  </div>
+
+  <!-- RESUMEN CUMPLIMIENTO -->
+  <div class="cumplimiento-banner">
+    <div class="cumplimiento-info">
+      <svg viewBox="0 0 24 24" fill="none" width="24" height="24">
+        <path d="M12 2l8 4v6c0 5-4 9-8 10C8 21 4 17 4 12V6z"
+          stroke="#27ae60" stroke-width="1.5"/>
+        <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5"
+          stroke-linecap="round"/>
+      </svg>
+      <div>
+        <span class="cumplimiento-titulo">Cumplimiento Normativo General</span>
+        <span class="cumplimiento-sub">
+          {{ indicadoresCumplidos }} de {{ indicadoresTotal }} indicadores cumplidos
+        </span>
+      </div>
+    </div>
+    <div class="cumplimiento-barra-wrap">
+      <div class="cumplimiento-barra">
+        <div class="cumplimiento-fill"
+          [style.width.%]="porcentajeCumplimiento"
+          [style.background]="porcentajeCumplimiento >= 80 ? '#27ae60' :
+            porcentajeCumplimiento >= 60 ? '#f39c12' : '#e74c3c'">
+        </div>
+      </div>
+      <span class="cumplimiento-pct"
+        [style.color]="porcentajeCumplimiento >= 80 ? '#27ae60' :
+          porcentajeCumplimiento >= 60 ? '#f39c12' : '#e74c3c'">
+        {{ porcentajeCumplimiento }}%
+      </span>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-bar">
+    <button class="tab-btn" [class.activo]="tabActual === 'reportes'"
+      (click)="tabActual = 'reportes'">
+      Reportes Generados
+    </button>
+    <button class="tab-btn" [class.activo]="tabActual === 'indicadores'"
+      (click)="tabActual = 'indicadores'">
+      Indicadores ISO
+    </button>
+    <button class="tab-btn" [class.activo]="tabActual === 'auditoria'"
+      (click)="tabActual = 'auditoria'">
+      Auditoria del Sistema
+    </button>
+    <button class="tab-btn" [class.activo]="tabActual === 'exportar'"
+      (click)="tabActual = 'exportar'">
+      Generar / Exportar
+    </button>
+  </div>
+
+  <!-- TAB REPORTES -->
+  <div *ngIf="tabActual === 'reportes'">
+    <div class="filtros-bar">
+      <div class="busqueda-wrap">
+        <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+          <circle cx="11" cy="11" r="8" stroke="#4a7fa8" stroke-width="1.5"/>
+          <path d="M21 21l-4.35-4.35" stroke="#4a7fa8" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+        <input class="busqueda-input" type="text"
+          placeholder="Buscar reporte..."
+          [(ngModel)]="busqueda"/>
+      </div>
+      <div class="filtros-grupo">
+        <button class="filtro-btn" [class.activo]="filtroTipo === 'todos'"
+          (click)="filtroTipo = 'todos'">Todos</button>
+        <button class="filtro-btn" [class.activo]="filtroTipo === 'calidad'"
+          (click)="filtroTipo = 'calidad'">Calidad</button>
+        <button class="filtro-btn" [class.activo]="filtroTipo === 'continuidad'"
+          (click)="filtroTipo = 'continuidad'">Continuidad</button>
+        <button class="filtro-btn" [class.activo]="filtroTipo === 'consumo'"
+          (click)="filtroTipo = 'consumo'">Consumo</button>
+        <button class="filtro-btn" [class.activo]="filtroTipo === 'incidentes'"
+          (click)="filtroTipo = 'incidentes'">Incidentes</button>
+        <button class="filtro-btn" [class.activo]="filtroTipo === 'normativa'"
+          (click)="filtroTipo = 'normativa'">Normativa</button>
+      </div>
+    </div>
+
+    <div class="reportes-lista">
+      <div *ngFor="let r of reportesFiltrados" class="reporte-card">
+        <div class="reporte-tipo-barra"
+          [style.background]="getTipoColor(r.tipo)">
+        </div>
+        <div class="reporte-icono"
+          [style.background]="getTipoColor(r.tipo) + '18'">
+          <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+            <rect x="4" y="3" width="16" height="18" rx="2"
+              [attr.stroke]="getTipoColor(r.tipo)" stroke-width="1.5"/>
+            <path d="M8 8h8M8 12h8M8 16h5"
+              [attr.stroke]="getTipoColor(r.tipo)" stroke-width="1.2"
+              stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="reporte-contenido">
+          <div class="reporte-header">
+            <span class="reporte-titulo">{{ r.titulo }}</span>
+            <span class="tipo-badge"
+              [style.background]="getTipoColor(r.tipo) + '22'"
+              [style.color]="getTipoColor(r.tipo)">
+              {{ getTipoLabel(r.tipo) }}
+            </span>
+          </div>
+          <p class="reporte-desc">{{ r.descripcion }}</p>
+          <div class="reporte-meta">
+            <span class="meta-item">
+              <svg viewBox="0 0 24 24" fill="none" width="11" height="11">
+                <rect x="3" y="4" width="18" height="18" rx="2"
+                  stroke="#4a7fa8" stroke-width="1.5"/>
+                <path d="M3 9h18M8 2v4M16 2v4"
+                  stroke="#4a7fa8" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+              {{ r.periodo }}
+            </span>
+            <span class="meta-item">
+              <svg viewBox="0 0 24 24" fill="none" width="11" height="11">
+                <circle cx="12" cy="12" r="10" stroke="#4a7fa8" stroke-width="1.5"/>
+                <path d="M12 6v6l4 2" stroke="#4a7fa8" stroke-width="1.5"
+                  stroke-linecap="round"/>
+              </svg>
+              {{ r.generado }}
+            </span>
+            <span class="meta-item">{{ r.generadoPor }}</span>
+            <span class="meta-item">{{ r.tamanio }}</span>
+          </div>
+        </div>
+        <div class="reporte-acciones">
+          <button class="btn-descargar" (click)="descargarReporte(r)">
+            <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              <polyline points="7,10 12,15 17,10"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              <line x1="12" y1="15" x2="12" y2="3"
+                stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            Descargar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB INDICADORES -->
+  <div *ngIf="tabActual === 'indicadores'">
+    <div class="indicadores-nota">
+      <svg viewBox="0 0 24 24" fill="none" width="13" height="13">
+        <circle cx="12" cy="12" r="10" stroke="#1e90d6" stroke-width="1.5"/>
+        <path d="M12 16v-4M12 8h.01" stroke="#1e90d6" stroke-width="1.5"
+          stroke-linecap="round"/>
+      </svg>
+      Indicadores calculados con datos simulados — pendiente conexion sensores
+    </div>
+
+    <div class="indicadores-grid">
+      <div *ngFor="let i of indicadoresISO" class="indicador-card"
+        [class.indicador-cumple]="i.cumple"
+        [class.indicador-no-cumple]="!i.cumple">
+
+        <div class="indicador-header">
+          <div class="indicador-codigo">{{ i.codigo }}</div>
+          <div class="indicador-estado"
+            [style.background]="i.cumple ? 'rgba(39,174,96,0.15)' : 'rgba(231,76,60,0.15)'"
+            [style.color]="i.cumple ? '#27ae60' : '#e74c3c'">
+            <svg viewBox="0 0 24 24" fill="none" width="12" height="12">
+              <ng-container *ngIf="i.cumple">
+                <circle cx="12" cy="12" r="10" stroke="#27ae60" stroke-width="1.5"/>
+                <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5"
+                  stroke-linecap="round"/>
+              </ng-container>
+              <ng-container *ngIf="!i.cumple">
+                <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+                <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5"
+                  stroke-linecap="round"/>
+              </ng-container>
+            </svg>
+            {{ i.cumple ? 'Cumple' : 'No cumple' }}
+          </div>
+        </div>
+
+        <h3 class="indicador-nombre">{{ i.nombre }}</h3>
+        <p class="indicador-desc">{{ i.descripcion }}</p>
+
+        <div class="indicador-valores">
+          <div class="valor-actual">
+            <span class="valor-num"
+              [style.color]="i.cumple ? '#27ae60' : '#e74c3c'">
+              {{ i.valor }}
+            </span>
+            <span class="valor-unidad">{{ i.unidad }}</span>
+          </div>
+          <div class="valor-meta">
+            <span class="meta-label">Meta:</span>
+            <span class="meta-num">{{ i.meta }} {{ i.unidad }}</span>
+          </div>
+        </div>
+
+        <div class="indicador-barra-wrap">
+          <div class="indicador-barra">
+            <div class="indicador-fill"
+              [style.width.%]="getIndicadorBarra(i.valor, i.meta)"
+              [style.background]="i.cumple ? '#27ae60' : '#e74c3c'">
+            </div>
+          </div>
+          <span class="indicador-pct">
+            {{ getIndicadorBarra(i.valor, i.meta) | number:'1.0-0' }}%
+          </span>
+        </div>
+
+        <div class="indicador-norma">
+          <svg viewBox="0 0 24 24" fill="none" width="11" height="11">
+            <path d="M12 2l8 4v6c0 5-4 9-8 10C8 21 4 17 4 12V6z"
+              stroke="#4a7fa8" stroke-width="1.5"/>
+          </svg>
+          {{ i.norma }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB AUDITORIA -->
+<!-- TAB AUDITORIA -->
+<div *ngIf="tabActual === 'auditoria'">
+
+  <!-- RESUMEN AUDITORIA -->
+  <div class="auditoria-resumen-grid">
+    <div class="auditoria-stat">
+      <span class="auditoria-stat-val">
+        {{ resumenAuditoria.totalRegistros }}
+      </span>
+      <span class="auditoria-stat-label">Total registros</span>
+    </div>
+    <div class="auditoria-stat">
+      <span class="auditoria-stat-val" style="color:#1e90d6">
+        {{ resumenAuditoria.accionesHoy }}
+      </span>
+      <span class="auditoria-stat-label">Acciones hoy</span>
+    </div>
+    <div class="auditoria-stat">
+      <span class="auditoria-stat-val" style="color:#e74c3c">
+        {{ resumenAuditoria.loginsFallidos }}
+      </span>
+      <span class="auditoria-stat-label">Logins fallidos</span>
+    </div>
+    <div class="auditoria-stat">
+      <span class="auditoria-stat-val" style="color:#27ae60">
+        {{ resumenAuditoria.usuariosUnicos }}
+      </span>
+      <span class="auditoria-stat-label">Usuarios unicos</span>
+    </div>
+  </div>
+
+  <div class="auditoria-nota">
+    <svg viewBox="0 0 24 24" fill="none" width="13" height="13">
+      <circle cx="12" cy="12" r="10" stroke="#1e90d6" stroke-width="1.5"/>
+      <path d="M12 16v-4M12 8h.01" stroke="#1e90d6" stroke-width="1.5"
+        stroke-linecap="round"/>
+    </svg>
+    Registro de acciones — ISO 27001:2022 — Trazabilidad completa
+    — {{ resumenAuditoria.totalRegistros }} registros en MySQL
+  </div>
+
+  <div *ngIf="cargandoAuditoria" class="cargando-auditoria">
+    <span>Cargando registros de auditoria...</span>
+  </div>
+
+  <div class="tabla-wrap" *ngIf="!cargandoAuditoria">
+    <table class="tabla">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Rol</th>
+          <th>Accion</th>
+          <th>Modulo</th>
+          <th>Detalle</th>
+          <th>Fecha / Hora</th>
+          <th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let a of auditoria">
+          <td>
+            <div class="usuario-cell">
+              <div class="usuario-avatar"
+                [style.background]="getRolColor(a.rol) + '22'"
+                [style.color]="getRolColor(a.rol)">
+                {{ a.usuario.charAt(0).toUpperCase() }}
+              </div>
+              <div>
+                <span class="cell-usuario">{{ a.usuario }}</span>
+                <span class="cell-email">{{ a.email }}</span>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="rol-badge"
+              [style.background]="getRolColor(a.rol) + '22'"
+              [style.color]="getRolColor(a.rol)">
+              {{ a.rol }}
+            </span>
+          </td>
+          <td>
+            <span class="accion-badge"
+              [style.background]="getAccionColor(a.accion) + '22'"
+              [style.color]="getAccionColor(a.accion)">
+              {{ a.accion }}
+            </span>
+          </td>
+          <td>
+            <span class="modulo-badge">{{ a.modulo }}</span>
+          </td>
+          <td>
+            <span class="cell-detalle">{{ a.detalle }}</span>
+          </td>
+          <td>
+            <span class="cell-fecha">{{ a.fecha }}</span>
+            <span class="cell-hora">{{ a.hora }}</span>
+          </td>
+          <td>
+            <span class="cell-ip">{{ a.ip || 'N/A' }}</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <div *ngIf="auditoria.length === 0" class="tabla-vacia">
+      No hay registros de auditoria
+    </div>
+  </div>
+</div>
+
+  <!-- TAB EXPORTAR -->
+  <div *ngIf="tabActual === 'exportar'">
+    <div class="exportar-grid">
+
+      <!-- CONFIGURAR REPORTE -->
+      <div class="exportar-card">
+        <h3 class="exportar-titulo">Configurar Reporte</h3>
+
+        <div class="form-grupo">
+          <label class="form-label">Tipo de reporte</label>
+          <select class="form-input form-select"
+            [(ngModel)]="tipoReporteSeleccionado">
+            <option *ngFor="let t of tiposReporte" [value]="t.id">
+              {{ t.nombre }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label">Periodo inicio</label>
+          <input type="date" class="form-input"
+            [(ngModel)]="periodoInicio"/>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label">Periodo fin</label>
+          <input type="date" class="form-input"
+            [(ngModel)]="periodoFin"/>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label">Formato de exportacion</label>
+          <div class="formatos-grid">
+            <div *ngFor="let f of formatosExportar" class="formato-card"
+              [class.formato-seleccionado]="formatoSeleccionado === f.id"
+              (click)="formatoSeleccionado = f.id">
+              <span class="formato-nombre">{{ f.nombre }}</span>
+              <span class="formato-desc">{{ f.descripcion }}</span>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-generar" (click)="generarReporte()"
+          [disabled]="generando">
+          <span *ngIf="!generando">
+            <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"
+                stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+              <polyline points="7,10 12,15 17,10"
+                stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+              <line x1="12" y1="15" x2="12" y2="3"
+                stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            Generar reporte
+          </span>
+          <span *ngIf="generando" class="spinner-wrap">
+            <span class="spinner"></span>
+            Generando...
+          </span>
+        </button>
+
+        <!-- DESCARGA DIRECTA DESDE BACKEND -->
+        <div class="descargas-rapidas">
+          <div class="descargas-titulo">Descarga directa desde backend</div>
+          <div class="descargas-grid">
+            <button class="btn-descarga-rapida btn-pdf"
+              (click)="descargarPDF()">
+              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                <rect x="4" y="3" width="16" height="18" rx="2"
+                  stroke="currentColor" stroke-width="1.5"/>
+                <path d="M8 12h8M8 8h5M8 16h4"
+                  stroke="currentColor" stroke-width="1.2"
+                  stroke-linecap="round"/>
+              </svg>
+              PDF General
+            </button>
+            <button class="btn-descarga-rapida btn-excel"
+              (click)="descargarExcel()">
+              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                <rect x="3" y="3" width="18" height="18" rx="2"
+                  stroke="currentColor" stroke-width="1.5"/>
+                <path d="M3 9h18M3 15h18M9 3v18"
+                  stroke="currentColor" stroke-width="1.2"
+                  stroke-linecap="round"/>
+              </svg>
+              Excel General
+            </button>
+            <button class="btn-descarga-rapida btn-pdf"
+              (click)="descargarPDFCalidad()">
+              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                <path d="M12 2C8 8 5 11 5 15a7 7 0 0014 0c0-4-3-7-7-13z"
+                  stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+              PDF Calidad
+            </button>
+            <button class="btn-descarga-rapida btn-excel"
+              (click)="descargarExcelAlertas()">
+              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                <circle cx="12" cy="12" r="10"
+                  stroke="currentColor" stroke-width="1.5"/>
+                <path d="M12 8v4M12 16h.01"
+                  stroke="currentColor" stroke-width="1.5"
+                  stroke-linecap="round"/>
+              </svg>
+              Excel Alertas
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- INFORMACION -->
+      <div class="exportar-info-card">
+        <h3 class="exportar-titulo">Reportes disponibles</h3>
+        <div class="info-lista">
+          <div class="info-item">
+            <div class="info-icono" style="background:rgba(39,174,96,0.12)">
+              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5"
+                  stroke-linecap="round"/>
+                <circle cx="12" cy="12" r="10" stroke="#27ae60" stroke-width="1.5"/>
+              </svg>
+            </div>
+            <div>
+              <span class="info-titulo">Calidad del Agua</span>
+              <span class="info-desc">pH, turbidez, cloro — DS 24176</span>
+            </div>
+          </div>
+          <div class="info-item">
+            <div class="info-icono" style="background:rgba(30,144,214,0.12)">
+              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                <circle cx="12" cy="12" r="10" stroke="#1e90d6" stroke-width="1.5"/>
+                <path d="M12 6v6l4 2" stroke="#1e90d6" stroke-width="1.5"
+                  stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <span class="info-titulo">Continuidad del Suministro</span>
+              <span class="info-desc">Interrupciones y duracion — Ley 2066</span>
+            </div>
+          </div>
+          <div class="info-item">
+            <div class="info-icono" style="background:rgba(243,156,18,0.12)">
+              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                <path d="M12 2C8 8 5 11 5 15a7 7 0 0014 0c0-4-3-7-7-13z"
+                  stroke="#f39c12" stroke-width="1.5"/>
+              </svg>
+            </div>
+            <div>
+              <span class="info-titulo">Consumo por Zonas</span>
+              <span class="info-desc">Uso sostenible — Ley 300</span>
+            </div>
+          </div>
+          <div class="info-item">
+            <div class="info-icono" style="background:rgba(231,76,60,0.12)">
+              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+                <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5"
+                  stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <span class="info-titulo">Registro de Incidentes</span>
+              <span class="info-desc">Fugas, alertas y tiempos de respuesta</span>
+            </div>
+          </div>
+          <div class="info-item">
+            <div class="info-icono" style="background:rgba(155,89,182,0.12)">
+              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                <path d="M12 2l8 4v6c0 5-4 9-8 10C8 21 4 17 4 12V6z"
+                  stroke="#9b59b6" stroke-width="1.5"/>
+                <path d="M9 12l2 2 4-4" stroke="#9b59b6" stroke-width="1.5"
+                  stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <span class="info-titulo">Cumplimiento Normativo</span>
+              <span class="info-desc">ISO 24510, ISO 24512, DS 24176</span>
+            </div>
+          </div>
+          <div class="info-item">
+            <div class="info-icono" style="background:rgba(30,144,214,0.12)">
+              <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+                <rect x="4" y="3" width="16" height="18" rx="2"
+                  stroke="#1e90d6" stroke-width="1.5"/>
+                <path d="M8 8h8M8 12h8M8 16h5"
+                  stroke="#1e90d6" stroke-width="1.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <span class="info-titulo">Auditoria del Sistema</span>
+              <span class="info-desc">Trazabilidad — ISO 27001:2022</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

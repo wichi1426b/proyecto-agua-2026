@@ -1,0 +1,372 @@
+<div class="tanques-page">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-titulo">Tanques de Almacenamiento</h1>
+      <p class="page-sub">Gestión y monitoreo — Red Principal y Domiciliarios</p>
+    </div>
+    <button class="btn-nuevo" (click)="abrirFormulario()" *ngIf="vistaActual === 'lista'">
+      <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+        <path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      Nuevo Tanque
+    </button>
+  </div>
+
+  <!-- TARJETAS RESUMEN -->
+  <div class="resumen-grid" *ngIf="vistaActual === 'lista'">
+    <div class="resumen-card">
+      <div class="resumen-icon" style="background: rgba(30,144,214,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <rect x="4" y="8" width="16" height="12" rx="2" stroke="#1e90d6" stroke-width="1.5"/>
+          <path d="M8 8V6a4 4 0 018 0v2" stroke="#1e90d6" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="resumen-info">
+        <span class="resumen-valor">{{ totalPrincipal }}</span>
+        <span class="resumen-label">Red Principal</span>
+      </div>
+    </div>
+    <div class="resumen-card">
+      <div class="resumen-icon" style="background: rgba(243,156,18,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M3 12L12 4l9 8" stroke="#f39c12" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9" stroke="#f39c12" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="resumen-info">
+        <span class="resumen-valor">{{ totalDomiciliario }}</span>
+        <span class="resumen-label">Domiciliarios</span>
+      </div>
+    </div>
+    <div class="resumen-card">
+      <div class="resumen-icon" style="background: rgba(231,76,60,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+          <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="resumen-info">
+        <span class="resumen-valor" style="color: #e74c3c">{{ totalCriticos }}</span>
+        <span class="resumen-label">En estado crítico</span>
+      </div>
+    </div>
+    <div class="resumen-card">
+      <div class="resumen-icon" style="background: rgba(39,174,96,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M12 2C8 8 5 11 5 15a7 7 0 0014 0c0-4-3-7-7-13z" stroke="#27ae60" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="resumen-info">
+        <span class="resumen-valor" style="color: #27ae60">{{ nivelPromedio }}%</span>
+        <span class="resumen-label">Nivel promedio</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA LISTA -->
+  <div *ngIf="vistaActual === 'lista'">
+
+    <!-- FILTROS -->
+    <div class="filtros-bar">
+      <div class="busqueda-wrap">
+        <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+          <circle cx="11" cy="11" r="8" stroke="#4a7fa8" stroke-width="1.5"/>
+          <path d="M21 21l-4.35-4.35" stroke="#4a7fa8" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input class="busqueda-input" type="text"
+          placeholder="Buscar por nombre, zona o dirección..."
+          [(ngModel)]="busqueda"/>
+      </div>
+
+      <div class="filtros-grupo">
+        <button class="filtro-btn" [class.activo]="filtroTipo === 'todos'"
+          (click)="filtroTipo = 'todos'">Todos</button>
+        <button class="filtro-btn" [class.activo]="filtroTipo === 'principal'"
+          (click)="filtroTipo = 'principal'">Red Principal</button>
+        <button class="filtro-btn" [class.activo]="filtroTipo === 'domiciliario'"
+          (click)="filtroTipo = 'domiciliario'">Domiciliarios</button>
+      </div>
+
+      <div class="filtros-grupo">
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'todos'"
+          (click)="filtroEstado = 'todos'">Todos</button>
+        <button class="filtro-btn estado-btn optimo" [class.activo]="filtroEstado === 'optimo'"
+          (click)="filtroEstado = 'optimo'">Óptimo</button>
+        <button class="filtro-btn estado-btn minimo" [class.activo]="filtroEstado === 'minimo'"
+          (click)="filtroEstado = 'minimo'">Mínimo</button>
+        <button class="filtro-btn estado-btn critico" [class.activo]="filtroEstado === 'critico'"
+          (click)="filtroEstado = 'critico'">Crítico</button>
+      </div>
+    </div>
+
+    <!-- TABLA -->
+    <div class="tabla-wrap">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Tanque</th>
+            <th>Tipo</th>
+            <th>Zona</th>
+            <th>Nivel</th>
+            <th>Capacidad</th>
+            <th>pH</th>
+            <th>Estado</th>
+            <th>Última lectura</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let t of tanquesFiltrados" [class.fila-inactiva]="!t.activo">
+            <td>
+              <div class="tanque-nombre-cell">
+                <div class="tanque-dot" [style.background]="getEstadoColor(t.estado)"></div>
+                <div>
+                  <span class="cell-nombre">{{ t.nombre }}</span>
+                  <span class="cell-dir">{{ t.direccion }}</span>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="tipo-badge" [class.tipo-principal]="t.tipo === 'principal'"
+                [class.tipo-domiciliario]="t.tipo === 'domiciliario'">
+                {{ t.tipo === 'principal' ? 'Principal' : 'Domiciliario' }}
+              </span>
+            </td>
+            <td><span class="cell-zona">{{ t.zona }}</span></td>
+            <td>
+              <div class="nivel-cell">
+                <div class="nivel-barra">
+                  <div class="nivel-fill"
+                    [style.width.%]="t.nivelActual"
+                    [style.background]="getEstadoColor(t.estado)">
+                  </div>
+                </div>
+                <span class="nivel-pct" [style.color]="getEstadoColor(t.estado)">
+                  {{ t.nivelActual }}%
+                </span>
+              </div>
+            </td>
+            <td>
+              <span class="cell-cap">
+                {{ t.tipo === 'principal' ? (t.capacidad / 1000) + ' m³' : t.capacidad + ' L' }}
+              </span>
+            </td>
+            <td>
+              <span class="ph-badge"
+                [class.ph-ok]="t.ph >= 6.5 && t.ph <= 8.5"
+                [class.ph-mal]="t.ph < 6.5 || t.ph > 8.5">
+                {{ t.ph }}
+              </span>
+            </td>
+            <td>
+              <span class="estado-badge"
+                [style.background]="getEstadoColor(t.estado) + '22'"
+                [style.color]="getEstadoColor(t.estado)">
+                {{ getEstadoLabel(t.estado) }}
+              </span>
+            </td>
+            <td><span class="cell-lectura">{{ t.ultimaLectura }}</span></td>
+            <td>
+              <div class="acciones-cell">
+                <button class="btn-accion btn-editar" (click)="abrirFormulario(t)"
+                  title="Editar">
+                  <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+                    <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"
+                      stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"
+                      stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+                <button class="btn-accion btn-eliminar" (click)="confirmarEliminar(t)"
+                  title="Eliminar">
+                  <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+                    <polyline points="3,6 5,6 21,6" stroke="#e74c3c" stroke-width="1.5"
+                      stroke-linecap="round"/>
+                    <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
+                      stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M10 11v6M14 11v6" stroke="#e74c3c" stroke-width="1.5"
+                      stroke-linecap="round"/>
+                    <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"
+                      stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div *ngIf="tanquesFiltrados.length === 0" class="tabla-vacia">
+        <svg viewBox="0 0 24 24" fill="none" width="40" height="40">
+          <rect x="4" y="8" width="16" height="12" rx="2" stroke="#2a5a7a" stroke-width="1.5"/>
+          <path d="M8 8V6a4 4 0 018 0v2" stroke="#2a5a7a" stroke-width="1.5"/>
+        </svg>
+        <p>No se encontraron tanques con los filtros seleccionados</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA FORMULARIO -->
+  <div *ngIf="vistaActual === 'formulario'" class="formulario-wrap">
+
+    <div class="form-header">
+      <h2 class="form-titulo">
+        {{ modoEdicion ? 'Editar Tanque' : 'Nuevo Tanque' }}
+      </h2>
+      <p class="form-sub">
+        {{ modoEdicion ? 'Modifica los datos del tanque' : 'Registra un nuevo tanque en el sistema' }}
+      </p>
+    </div>
+
+    <div class="form-grid">
+
+      <div class="form-grupo">
+        <label class="form-label">Nombre del tanque *</label>
+        <input type="text" class="form-input"
+          placeholder="Ej: Tanque Principal Norte"
+          [(ngModel)]="formulario.nombre"/>
+      </div>
+
+      <div class="form-grupo">
+        <label class="form-label">Tipo *</label>
+        <select class="form-input form-select" [(ngModel)]="formulario.tipo">
+          <option value="principal">Red Principal</option>
+          <option value="domiciliario">Domiciliario</option>
+        </select>
+      </div>
+
+      <div class="form-grupo">
+        <label class="form-label">Zona *</label>
+        <select class="form-input form-select" [(ngModel)]="formulario.zona">
+          <option value="">Seleccionar zona</option>
+          <option value="Zona Norte">Zona Norte</option>
+          <option value="Zona Sur">Zona Sur</option>
+          <option value="Zona Centro">Zona Centro</option>
+          <option value="Zona Este">Zona Este</option>
+          <option value="Zona Oeste">Zona Oeste</option>
+        </select>
+      </div>
+
+      <div class="form-grupo">
+        <label class="form-label">
+          Capacidad ({{ formulario.tipo === 'principal' ? 'm³' : 'Litros' }}) *
+        </label>
+        <input type="number" class="form-input"
+          [placeholder]="formulario.tipo === 'principal' ? '50000' : '1100'"
+          [(ngModel)]="formulario.capacidad"/>
+      </div>
+
+      <div class="form-grupo">
+        <label class="form-label">
+          Nivel actual (%) *
+          <!-- TODO: este valor vendrá automáticamente del sensor ultrasónico Arduino -->
+        </label>
+        <input type="number" class="form-input"
+          placeholder="0 - 100"
+          min="0" max="100"
+          [(ngModel)]="formulario.nivelActual"
+          (ngModelChange)="onNivelChange()"/>
+        <div class="nivel-preview" *ngIf="formulario.nivelActual !== undefined">
+          <div class="nivel-barra">
+            <div class="nivel-fill"
+              [style.width.%]="formulario.nivelActual"
+              [style.background]="getEstadoColor(formulario.estado || 'optimo')">
+            </div>
+          </div>
+          <span class="nivel-pct" [style.color]="getEstadoColor(formulario.estado || 'optimo')">
+            {{ formulario.nivelActual }}% — {{ getEstadoLabel(formulario.estado || 'optimo') }}
+          </span>
+        </div>
+      </div>
+
+      <div class="form-grupo">
+        <label class="form-label">
+          pH actual
+          <!-- TODO: este valor vendrá del sensor PH-4502C Arduino -->
+        </label>
+        <input type="number" class="form-input"
+          placeholder="6.5 - 8.5"
+          min="0" max="14" step="0.1"
+          [(ngModel)]="formulario.ph"/>
+        <span class="form-hint"
+          *ngIf="formulario.ph !== undefined">
+          <span [style.color]="formulario.ph >= 6.5 && formulario.ph <= 8.5 ? '#27ae60' : '#e74c3c'">
+            {{ formulario.ph >= 6.5 && formulario.ph <= 8.5 ?
+              '✓ Dentro del rango DS 24176 (6.5 - 8.5)' :
+              '✗ Fuera del rango permitido DS 24176' }}
+          </span>
+        </span>
+      </div>
+
+      <div class="form-grupo form-grupo-full">
+        <label class="form-label">Dirección *</label>
+        <input type="text" class="form-input"
+          placeholder="Calle, número, referencia"
+          [(ngModel)]="formulario.direccion"/>
+      </div>
+
+      <div class="form-grupo">
+        <label class="form-label">Estado</label>
+        <select class="form-input form-select" [(ngModel)]="formulario.estado">
+          <option value="optimo">Óptimo (≥ 50%)</option>
+          <option value="minimo">Mínimo (25% - 49%)</option>
+          <option value="critico">Crítico (< 25%)</option>
+        </select>
+      </div>
+
+      <div class="form-grupo">
+        <label class="form-label">Activo</label>
+        <div class="toggle-wrap">
+          <div class="toggle" [class.toggle-on]="formulario.activo"
+            (click)="formulario.activo = !formulario.activo">
+            <div class="toggle-thumb"></div>
+          </div>
+          <span class="toggle-label">
+            {{ formulario.activo ? 'Tanque activo' : 'Tanque inactivo' }}
+          </span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="form-acciones">
+      <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+      <button class="btn-guardar" (click)="guardarTanque()">
+        <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+          <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"
+            stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M17 21v-8H7v8M7 3v5h8"
+            stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        {{ modoEdicion ? 'Guardar cambios' : 'Crear tanque' }}
+      </button>
+    </div>
+
+  </div>
+
+  <!-- MODAL ELIMINAR -->
+  <div class="modal-overlay" *ngIf="mostrarModalEliminar" (click)="cancelar()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-icono">
+        <svg viewBox="0 0 24 24" fill="none" width="32" height="32">
+          <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+          <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h3 class="modal-titulo">¿Eliminar tanque?</h3>
+      <p class="modal-desc">
+        Estás a punto de eliminar <strong>{{ tanqueAEliminar?.nombre }}</strong>.
+        Esta acción no se puede deshacer.
+      </p>
+      <div class="modal-acciones">
+        <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+        <button class="btn-eliminar-confirm" (click)="eliminarTanque()">
+          Sí, eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

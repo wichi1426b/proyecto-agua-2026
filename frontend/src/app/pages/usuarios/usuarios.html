@@ -1,0 +1,370 @@
+<div class="usuarios-page">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-titulo">Usuarios y Roles</h1>
+      <p class="page-sub">Gestión de accesos y control de roles — JWT</p>
+    </div>
+    <button class="btn-nuevo" (click)="abrirFormulario()"
+      *ngIf="vistaActual === 'lista'">
+      <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+        <path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      Nuevo Usuario
+    </button>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="resumen-grid" *ngIf="vistaActual === 'lista'">
+    <div class="resumen-card" (click)="filtroRol = 'administrador'"
+      [class.resumen-activo]="filtroRol === 'administrador'">
+      <div class="resumen-badge" style="background:rgba(30,144,214,0.15);color:#1e90d6">AD</div>
+      <div class="resumen-info">
+        <span class="resumen-valor">{{ totalAdmins }}</span>
+        <span class="resumen-label">Administradores</span>
+      </div>
+    </div>
+    <div class="resumen-card" (click)="filtroRol = 'operador'"
+      [class.resumen-activo]="filtroRol === 'operador'">
+      <div class="resumen-badge" style="background:rgba(243,156,18,0.15);color:#f39c12">OP</div>
+      <div class="resumen-info">
+        <span class="resumen-valor">{{ totalOperadores }}</span>
+        <span class="resumen-label">Operadores</span>
+      </div>
+    </div>
+    <div class="resumen-card" (click)="filtroRol = 'usuario'"
+      [class.resumen-activo]="filtroRol === 'usuario'">
+      <div class="resumen-badge" style="background:rgba(39,174,96,0.15);color:#27ae60">US</div>
+      <div class="resumen-info">
+        <span class="resumen-valor">{{ totalUsuarios }}</span>
+        <span class="resumen-label">Usuarios Finales</span>
+      </div>
+    </div>
+    <div class="resumen-card" (click)="filtroRol = 'todos'"
+      [class.resumen-activo]="filtroRol === 'todos'">
+      <div class="resumen-badge" style="background:rgba(255,255,255,0.06);color:#94b5cc">
+        <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="resumen-info">
+        <span class="resumen-valor">{{ totalActivos }}</span>
+        <span class="resumen-label">Activos</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA LISTA -->
+  <div *ngIf="vistaActual === 'lista'">
+
+    <!-- FILTROS -->
+    <div class="filtros-bar">
+      <div class="busqueda-wrap">
+        <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+          <circle cx="11" cy="11" r="8" stroke="#4a7fa8" stroke-width="1.5"/>
+          <path d="M21 21l-4.35-4.35" stroke="#4a7fa8" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input class="busqueda-input" type="text"
+          placeholder="Buscar por nombre, email o CI..."
+          [(ngModel)]="busqueda"/>
+      </div>
+      <div class="filtros-grupo">
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'todos'"
+          (click)="filtroEstado = 'todos'">Todos</button>
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'activo'"
+          (click)="filtroEstado = 'activo'">Activos</button>
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'inactivo'"
+          (click)="filtroEstado = 'inactivo'">Inactivos</button>
+      </div>
+    </div>
+
+    <!-- TABLA -->
+    <div class="tabla-wrap">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>CI</th>
+            <th>Rol</th>
+            <th>Zona</th>
+            <th>Último acceso</th>
+            <th>Estado</th>
+            <th>Registro</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let u of usuariosFiltrados"
+            [class.fila-inactiva]="u.estado === 'inactivo'">
+            <td>
+              <div class="usuario-cell">
+                <div class="usuario-avatar"
+                  [style.background]="getRolColor(u.rol) + '22'"
+                  [style.color]="getRolColor(u.rol)">
+                  {{ u.nombre.charAt(0) }}{{ u.apellido.charAt(0) }}
+                </div>
+                <div>
+                  <span class="cell-nombre">{{ u.nombre }} {{ u.apellido }}</span>
+                  <span class="cell-email">{{ u.email }}</span>
+                </div>
+              </div>
+            </td>
+            <td><span class="cell-ci">{{ u.ci }}</span></td>
+            <td>
+              <span class="rol-badge"
+                [style.background]="getRolColor(u.rol) + '22'"
+                [style.color]="getRolColor(u.rol)">
+                {{ getRolLabel(u.rol) }}
+              </span>
+            </td>
+            <td>
+              <span class="cell-zona">{{ u.zona || '—' }}</span>
+            </td>
+            <td><span class="cell-acceso">{{ u.ultimoAcceso }}</span></td>
+            <td>
+              <div class="estado-toggle" (click)="toggleEstado(u)">
+                <div class="toggle" [class.toggle-on]="u.estado === 'activo'">
+                  <div class="toggle-thumb"></div>
+                </div>
+                <span class="toggle-label"
+                  [style.color]="u.estado === 'activo' ? '#27ae60' : '#7f8c8d'">
+                  {{ u.estado === 'activo' ? 'Activo' : 'Inactivo' }}
+                </span>
+              </div>
+            </td>
+            <td><span class="cell-fecha">{{ u.fechaRegistro }}</span></td>
+            <td>
+              <div class="acciones-cell">
+                <button class="btn-accion btn-editar"
+                  (click)="abrirFormulario(u)" title="Editar">
+                  <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+                    <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"
+                      stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"
+                      stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+                <button class="btn-accion btn-eliminar"
+                  (click)="confirmarEliminar(u)" title="Eliminar">
+                  <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+                    <polyline points="3,6 5,6 21,6" stroke="#e74c3c" stroke-width="1.5"
+                      stroke-linecap="round"/>
+                    <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
+                      stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"
+                      stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div *ngIf="usuariosFiltrados.length === 0" class="tabla-vacia">
+        <svg viewBox="0 0 24 24" fill="none" width="40" height="40">
+          <circle cx="12" cy="8" r="4" stroke="#2a5a7a" stroke-width="1.5"/>
+          <path d="M4 20v-1a8 8 0 0116 0v1" stroke="#2a5a7a" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+        <p>No se encontraron usuarios</p>
+      </div>
+    </div>
+
+    <!-- INFO ROLES -->
+    <div class="roles-info">
+      <div class="rol-info-card">
+        <div class="rol-info-badge" style="background:rgba(30,144,214,0.15);color:#1e90d6">
+          Administrador
+        </div>
+        <p class="rol-info-desc">
+          Control total del sistema. Acceso a todos los módulos,
+          configuración, usuarios y reportes.
+        </p>
+      </div>
+      <div class="rol-info-card">
+        <div class="rol-info-badge" style="background:rgba(243,156,18,0.15);color:#f39c12">
+          Operador
+        </div>
+        <p class="rol-info-desc">
+          Gestión de infraestructura. Monitoreo de tanques, red,
+          calidad del agua y dispositivos IoT.
+        </p>
+      </div>
+      <div class="rol-info-card">
+        <div class="rol-info-badge" style="background:rgba(39,174,96,0.15);color:#27ae60">
+          Usuario Final
+        </div>
+        <p class="rol-info-desc">
+          Acceso solo a su domicilio. Visualización de niveles,
+          calidad del agua y alertas propias.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA FORMULARIO -->
+  <div *ngIf="vistaActual === 'formulario'" class="formulario-wrap">
+    <div class="form-header">
+      <h2 class="form-titulo">
+        {{ modoEdicion ? 'Editar Usuario' : 'Nuevo Usuario' }}
+      </h2>
+      <p class="form-sub">
+        {{ modoEdicion ? 'Modifica los datos del usuario' :
+          'Registra un nuevo usuario en el sistema' }}
+      </p>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-grupo">
+        <label class="form-label">Nombre *</label>
+        <input type="text" class="form-input" placeholder="Juan"
+          [(ngModel)]="formulario.nombre"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Apellido *</label>
+        <input type="text" class="form-input" placeholder="Mamani"
+          [(ngModel)]="formulario.apellido"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Carnet de Identidad *</label>
+        <input type="text" class="form-input" placeholder="1234567"
+          [(ngModel)]="formulario.ci"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Teléfono</label>
+        <input type="text" class="form-input" placeholder="70000000"
+          [(ngModel)]="formulario.telefono"/>
+      </div>
+      <div class="form-grupo form-grupo-full">
+        <label class="form-label">Correo electrónico *</label>
+        <input type="email" class="form-input"
+          placeholder="correo@aquamonitor.bo"
+          [(ngModel)]="formulario.email"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Rol *</label>
+        <select class="form-input form-select" [(ngModel)]="formulario.rol">
+          <option value="administrador">Administrador</option>
+          <option value="operador">Operador</option>
+          <option value="usuario">Usuario Final</option>
+        </select>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Estado</label>
+        <select class="form-input form-select" [(ngModel)]="formulario.estado">
+          <option value="activo">Activo</option>
+          <option value="inactivo">Inactivo</option>
+        </select>
+      </div>
+      <div class="form-grupo" *ngIf="formulario.rol === 'usuario'">
+        <label class="form-label">Zona asignada</label>
+        <select class="form-input form-select" [(ngModel)]="formulario.zona">
+          <option value="">Sin zona asignada</option>
+          <option *ngFor="let z of zonas" [value]="z">{{ z }}</option>
+        </select>
+      </div>
+      <div class="form-grupo form-grupo-full">
+        <label class="form-label">
+          {{ modoEdicion ? 'Nueva contraseña (dejar vacío para no cambiar)' : 'Contraseña *' }}
+          <!-- TODO: el backend aplicará hash bcrypt antes de guardar -->
+        </label>
+        <div class="input-pass-wrap">
+          <input
+            [type]="mostrarPassword ? 'text' : 'password'"
+            class="form-input"
+            placeholder="••••••••"
+            [(ngModel)]="passwordNuevo"/>
+          <button class="toggle-pass-btn"
+            (click)="mostrarPassword = !mostrarPassword">
+            <svg *ngIf="!mostrarPassword" viewBox="0 0 24 24" fill="none"
+              width="16" height="16">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                stroke="#4a7fa8" stroke-width="1.5"/>
+              <circle cx="12" cy="12" r="3" stroke="#4a7fa8" stroke-width="1.5"/>
+            </svg>
+            <svg *ngIf="mostrarPassword" viewBox="0 0 24 24" fill="none"
+              width="16" height="16">
+              <path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19M1 1l22 22"
+                stroke="#4a7fa8" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PERMISOS POR ROL -->
+    <div class="permisos-wrap" *ngIf="formulario.rol">
+      <div class="permisos-titulo">Permisos del rol seleccionado</div>
+      <div class="permisos-lista">
+        <ng-container *ngIf="formulario.rol === 'administrador'">
+          <span class="permiso-item permiso-si">Dashboard completo</span>
+          <span class="permiso-item permiso-si">Gestión de usuarios</span>
+          <span class="permiso-item permiso-si">Gestión de tanques</span>
+          <span class="permiso-item permiso-si">Gestión de domicilios</span>
+          <span class="permiso-item permiso-si">Monitoreo IoT</span>
+          <span class="permiso-item permiso-si">Reportes y normativa</span>
+          <span class="permiso-item permiso-si">Configuración del sistema</span>
+        </ng-container>
+        <ng-container *ngIf="formulario.rol === 'operador'">
+          <span class="permiso-item permiso-si">Dashboard</span>
+          <span class="permiso-item permiso-no">Gestión de usuarios</span>
+          <span class="permiso-item permiso-si">Gestión de tanques</span>
+          <span class="permiso-item permiso-no">Gestión de domicilios</span>
+          <span class="permiso-item permiso-si">Monitoreo IoT</span>
+          <span class="permiso-item permiso-si">Reportes</span>
+          <span class="permiso-item permiso-no">Configuración del sistema</span>
+        </ng-container>
+        <ng-container *ngIf="formulario.rol === 'usuario'">
+          <span class="permiso-item permiso-si">Ver su domicilio</span>
+          <span class="permiso-item permiso-no">Gestión de usuarios</span>
+          <span class="permiso-item permiso-no">Gestión de tanques</span>
+          <span class="permiso-item permiso-no">Gestión de domicilios</span>
+          <span class="permiso-item permiso-no">Monitoreo IoT</span>
+          <span class="permiso-item permiso-si">Ver alertas propias</span>
+          <span class="permiso-item permiso-no">Configuración del sistema</span>
+        </ng-container>
+      </div>
+    </div>
+
+    <div class="form-acciones">
+      <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+      <button class="btn-guardar" (click)="guardarUsuario()">
+        <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+          <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"
+            stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M17 21v-8H7v8M7 3v5h8"
+            stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        {{ modoEdicion ? 'Guardar cambios' : 'Crear usuario' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL ELIMINAR -->
+  <div class="modal-overlay" *ngIf="mostrarModalEliminar" (click)="cancelar()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-icono">
+        <svg viewBox="0 0 24 24" fill="none" width="32" height="32">
+          <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+          <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h3 class="modal-titulo">¿Eliminar usuario?</h3>
+      <p class="modal-desc">
+        Estás a punto de eliminar a
+        <strong>{{ usuarioAEliminar?.nombre }} {{ usuarioAEliminar?.apellido }}</strong>.
+        Esta acción no se puede deshacer.
+      </p>
+      <div class="modal-acciones">
+        <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+        <button class="btn-eliminar-confirm" (click)="eliminarUsuario()">
+          Sí, eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

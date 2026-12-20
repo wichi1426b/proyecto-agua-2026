@@ -1,0 +1,302 @@
+<div class="registro-wrap">
+
+  <!-- LADO IZQUIERDO -->
+  <div class="registro-left">
+    <div class="login-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M12 2C8 8 5 11 5 15a7 7 0 0014 0c0-4-3-7-7-13z"
+            fill="#e8f4fd" opacity="0.9"/>
+          <path d="M9 16c0 1.66 1.34 3 3 3"
+            stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-nombre">AquaMonitor</div>
+        <div class="brand-sub">Sistema de Gestión Hídrica</div>
+      </div>
+    </div>
+
+    <div class="pasos-visual">
+      <h2 class="pasos-titulo">Proceso de registro</h2>
+      <div class="pasos-lista">
+        <div class="paso-visual-item" [class.activo]="paso >= 1" [class.completado]="paso > 1">
+          <div class="paso-circulo">
+            <svg *ngIf="paso > 1" viewBox="0 0 24 24" fill="none" width="14" height="14">
+              <path d="M5 12l5 5L20 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span *ngIf="paso <= 1">1</span>
+          </div>
+          <div class="paso-info">
+            <span class="paso-nombre">Datos personales</span>
+            <span class="paso-desc">Nombre, CI, contacto y contraseña</span>
+          </div>
+        </div>
+        <div class="paso-linea" [class.completado]="paso > 1"></div>
+        <div class="paso-visual-item" [class.activo]="paso >= 2" [class.completado]="paso > 2">
+          <div class="paso-circulo">
+            <svg *ngIf="paso > 2" viewBox="0 0 24 24" fill="none" width="14" height="14">
+              <path d="M5 12l5 5L20 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span *ngIf="paso <= 2">2</span>
+          </div>
+          <div class="paso-info">
+            <span class="paso-nombre">Ubicación del domicilio</span>
+            <span class="paso-desc">Zona, dirección y mapa</span>
+          </div>
+        </div>
+        <div class="paso-linea" [class.completado]="paso > 2"></div>
+        <div class="paso-visual-item" [class.activo]="paso >= 3" [class.completado]="paso > 3">
+          <div class="paso-circulo">
+            <svg *ngIf="paso > 3" viewBox="0 0 24 24" fill="none" width="14" height="14">
+              <path d="M5 12l5 5L20 7" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span *ngIf="paso <= 3">3</span>
+          </div>
+          <div class="paso-info">
+            <span class="paso-nombre">Confirmación</span>
+            <span class="paso-desc">Verificar datos y enviar solicitud</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="left-nota">
+      <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+        <circle cx="12" cy="12" r="10" stroke="#1e90d6" stroke-width="1.5"/>
+        <path d="M12 8v4M12 16h.01" stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span>La instalación del dispositivo se realizará posteriormente por personal técnico autorizado.</span>
+    </div>
+  </div>
+
+  <!-- LADO DERECHO -->
+  <div class="registro-right">
+    <div class="registro-card">
+
+      <!-- PASO 1 — DATOS PERSONALES -->
+      <div *ngIf="paso === 1">
+        <div class="card-header">
+          <h2 class="card-titulo">Datos personales</h2>
+          <p class="card-sub">Paso 1 de 3 — Información básica</p>
+        </div>
+
+        <div class="form-fila">
+          <div class="form-grupo">
+            <label class="form-label">Nombre *</label>
+            <input type="text" class="form-input" placeholder="Juan"
+              [(ngModel)]="nombre"/>
+          </div>
+          <div class="form-grupo">
+            <label class="form-label">Apellido *</label>
+            <input type="text" class="form-input" placeholder="Pérez"
+              [(ngModel)]="apellido"/>
+          </div>
+        </div>
+
+        <div class="form-fila">
+          <div class="form-grupo">
+            <label class="form-label">Carnet de Identidad *</label>
+            <input type="text" class="form-input" placeholder="1234567"
+              [(ngModel)]="ci"/>
+          </div>
+          <div class="form-grupo">
+            <label class="form-label">Teléfono</label>
+            <input type="text" class="form-input" placeholder="70000000"
+              [(ngModel)]="telefono"/>
+          </div>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label">Correo electrónico *</label>
+          <input type="email" class="form-input" placeholder="correo@ejemplo.com"
+            [(ngModel)]="email"/>
+        </div>
+
+        <div class="form-fila">
+          <div class="form-grupo">
+            <label class="form-label">Contraseña *</label>
+            <input [type]="mostrarPassword ? 'text' : 'password'"
+              class="form-input" placeholder="••••••••"
+              [(ngModel)]="password"/>
+          </div>
+          <div class="form-grupo">
+            <label class="form-label">Confirmar contraseña *</label>
+            <input [type]="mostrarPassword ? 'text' : 'password'"
+              class="form-input" placeholder="••••••••"
+              [(ngModel)]="confirmarPassword"/>
+          </div>
+        </div>
+
+        <div class="mostrar-pass" (click)="mostrarPassword = !mostrarPassword">
+          <div class="check-box" [class.checked]="mostrarPassword">
+            <svg *ngIf="mostrarPassword" viewBox="0 0 12 12" fill="none" width="10" height="10">
+              <path d="M2 6l3 3 5-5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span>Mostrar contraseñas</span>
+        </div>
+      </div>
+
+      <!-- PASO 2 — UBICACIÓN -->
+      <div *ngIf="paso === 2">
+        <div class="card-header">
+          <h2 class="card-titulo">Ubicación del domicilio</h2>
+          <p class="card-sub">Paso 2 de 3 — Selecciona tu ubicación en el mapa</p>
+        </div>
+
+        <div class="form-fila">
+          <div class="form-grupo">
+            <label class="form-label">Zona *</label>
+            <select class="form-input form-select" [(ngModel)]="zona">
+              <option value="" disabled>Seleccionar zona</option>
+              <option *ngFor="let z of zonas" [value]="z">{{ z }}</option>
+            </select>
+          </div>
+          <div class="form-grupo">
+            <label class="form-label">Dirección *</label>
+            <input type="text" class="form-input"
+              placeholder="Calle, número, referencia"
+              [(ngModel)]="direccion"/>
+          </div>
+        </div>
+
+        <!-- MAPA LEAFLET REAL -->
+        <div class="mapa-container">
+        <div class="mapa-label">
+            <svg viewBox="0 0 24 24" fill="none" width="13" height="13">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"
+                stroke="#1e90d6" stroke-width="1.5"/>
+            </svg>
+            Haz clic en el mapa para marcar tu domicilio — puedes arrastrar el marcador
+        </div>
+
+        <div id="mapa-leaflet" class="mapa-leaflet"></div>
+
+        <div *ngIf="latitud && longitud" class="coordenadas">
+            <svg viewBox="0 0 24 24" fill="none" width="12" height="12">
+            <circle cx="12" cy="12" r="10" stroke="#27ae60" stroke-width="1.5"/>
+            <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            Ubicación marcada: {{ latitud }}, {{ longitud }}
+        </div>
+
+        <div *ngIf="!latitud" class="mapa-hint">
+            <svg viewBox="0 0 24 24" fill="none" width="12" height="12">
+            <circle cx="12" cy="12" r="10" stroke="#f39c12" stroke-width="1.5"/>
+            <path d="M12 8v4M12 16h.01" stroke="#f39c12" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            Ninguna ubicación seleccionada aún
+        </div>
+        </div>
+      </div>
+
+      <!-- PASO 3 — CONFIRMACIÓN -->
+      <div *ngIf="paso === 3">
+        <div class="card-header">
+          <h2 class="card-titulo">Confirmar datos</h2>
+          <p class="card-sub">Paso 3 de 3 — Verifica tu información antes de enviar</p>
+        </div>
+
+        <div class="resumen">
+          <div class="resumen-seccion">
+            <div class="resumen-titulo">Datos personales</div>
+            <div class="resumen-fila">
+              <span class="resumen-key">Nombre completo</span>
+              <span class="resumen-val">{{ nombre }} {{ apellido }}</span>
+            </div>
+            <div class="resumen-fila">
+              <span class="resumen-key">Carnet de Identidad</span>
+              <span class="resumen-val">{{ ci }}</span>
+            </div>
+            <div class="resumen-fila">
+              <span class="resumen-key">Teléfono</span>
+              <span class="resumen-val">{{ telefono || '—' }}</span>
+            </div>
+            <div class="resumen-fila">
+              <span class="resumen-key">Correo electrónico</span>
+              <span class="resumen-val">{{ email }}</span>
+            </div>
+          </div>
+
+          <div class="resumen-seccion">
+            <div class="resumen-titulo">Ubicación del domicilio</div>
+            <div class="resumen-fila">
+              <span class="resumen-key">Zona</span>
+              <span class="resumen-val">{{ zona }}</span>
+            </div>
+            <div class="resumen-fila">
+              <span class="resumen-key">Dirección</span>
+              <span class="resumen-val">{{ direccion }}</span>
+            </div>
+            <div class="resumen-fila">
+              <span class="resumen-key">Coordenadas</span>
+              <span class="resumen-val">{{ latitud | number:'1.4-4' }}, {{ longitud | number:'1.4-4' }}</span>
+            </div>
+          </div>
+
+          <div class="resumen-nota">
+            <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+              <circle cx="12" cy="12" r="10" stroke="#f39c12" stroke-width="1.5"/>
+              <path d="M12 8v4M12 16h.01" stroke="#f39c12" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            Tu solicitud quedará en estado <strong>pendiente</strong> hasta que personal técnico instale el dispositivo en tu domicilio.
+          </div>
+        </div>
+      </div>
+
+      <!-- PASO 4 — ÉXITO -->
+      <div *ngIf="paso === 4" class="exito-wrap">
+        <div class="exito-icono">
+          <svg viewBox="0 0 24 24" fill="none" width="48" height="48">
+            <circle cx="12" cy="12" r="10" fill="rgba(39,174,96,0.15)"
+              stroke="#27ae60" stroke-width="1.5"/>
+            <path d="M7 12l4 4 6-7" stroke="#27ae60" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h2 class="exito-titulo">¡Solicitud enviada!</h2>
+        <p class="exito-desc">
+          Tu registro fue exitoso. Tu solicitud está <strong>pendiente de instalación</strong>.
+          Recibirás una notificación cuando el personal técnico instale el dispositivo en tu domicilio.
+        </p>
+        <button class="btn-login" (click)="irALogin()">
+          Ir al inicio de sesión
+        </button>
+      </div>
+
+      <!-- ERROR -->
+      <div *ngIf="error && paso < 4" class="error-msg">
+        <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+          <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+          <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        {{ error }}
+      </div>
+
+      <!-- BOTONES NAV -->
+      <div *ngIf="paso < 4" class="btn-grupo">
+        <button *ngIf="paso > 1" class="btn-atras" (click)="pasoAnterior()">
+          ← Atrás
+        </button>
+        <button *ngIf="paso < 3" class="btn-siguiente" (click)="siguientePaso()">
+          Siguiente →
+        </button>
+        <button *ngIf="paso === 3" class="btn-siguiente"
+          (click)="registrarse()" [disabled]="cargando">
+          <span *ngIf="!cargando">Enviar solicitud</span>
+          <span *ngIf="cargando" class="spinner-wrap">
+            <span class="spinner"></span> Enviando...
+          </span>
+        </button>
+      </div>
+
+      <div *ngIf="paso < 4" class="ya-cuenta">
+        ¿Ya tienes cuenta?
+        <span class="link-login" (click)="irALogin()">Iniciar sesión</span>
+      </div>
+
+    </div>
+  </div>
+
+</div>

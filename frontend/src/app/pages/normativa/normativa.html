@@ -1,0 +1,286 @@
+<div class="normativa-page">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-titulo">Normativa y Estandares</h1>
+      <p class="page-sub">
+        ISO 24512 — ISO 24510 — ISO 27001 — Ley 2066 — Ley 300 — DS 24176
+      </p>
+    </div>
+    <div class="cumplimiento-general-badge"
+      [style.background]="cumplimientoGeneral >= 80 ?
+        'rgba(39,174,96,0.15)' : 'rgba(243,156,18,0.15)'"
+      [style.border-color]="cumplimientoGeneral >= 80 ?
+        'rgba(39,174,96,0.3)' : 'rgba(243,156,18,0.3)'"
+      [style.color]="cumplimientoGeneral >= 80 ? '#27ae60' : '#f39c12'">
+      <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+        <path d="M12 2l8 4v6c0 5-4 9-8 10C8 21 4 17 4 12V6z"
+          stroke="currentColor" stroke-width="1.5"/>
+        <path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="1.5"
+          stroke-linecap="round"/>
+      </svg>
+      Cumplimiento general: {{ cumplimientoGeneral }}%
+    </div>
+  </div>
+
+  <!-- VISTA RESUMEN -->
+  <div *ngIf="tabActual === 'resumen'">
+
+    <!-- STATS -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icono" style="background:rgba(39,174,96,0.12)">
+          <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+            <circle cx="12" cy="12" r="10" stroke="#27ae60" stroke-width="1.5"/>
+            <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5"
+              stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <span class="stat-valor" style="color:#27ae60">{{ totalCumple }}</span>
+          <span class="stat-label">Cumple totalmente</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icono" style="background:rgba(243,156,18,0.12)">
+          <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+            <circle cx="12" cy="12" r="10" stroke="#f39c12" stroke-width="1.5"/>
+            <path d="M12 8v4M12 16h.01" stroke="#f39c12" stroke-width="1.5"
+              stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <span class="stat-valor" style="color:#f39c12">{{ totalParcial }}</span>
+          <span class="stat-label">Cumplimiento parcial</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icono" style="background:rgba(231,76,60,0.12)">
+          <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+            <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+            <path d="M15 9l-6 6M9 9l6 6" stroke="#e74c3c" stroke-width="1.5"
+              stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <span class="stat-valor" style="color:#e74c3c">{{ totalIncumple }}</span>
+          <span class="stat-label">Incumple</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icono" style="background:rgba(30,144,214,0.12)">
+          <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+            <rect x="4" y="3" width="16" height="18" rx="2"
+              stroke="#1e90d6" stroke-width="1.5"/>
+            <path d="M8 8h8M8 12h8M8 16h5"
+              stroke="#1e90d6" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <span class="stat-valor">{{ normas.length }}</span>
+          <span class="stat-label">Normas monitoreadas</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="filtros-bar">
+      <button class="filtro-btn" [class.activo]="filtroTipo === 'todos'"
+        (click)="filtroTipo = 'todos'">Todas</button>
+      <button class="filtro-btn" [class.activo]="filtroTipo === 'iso'"
+        (click)="filtroTipo = 'iso'">ISO Internacional</button>
+      <button class="filtro-btn" [class.activo]="filtroTipo === 'ley'"
+        (click)="filtroTipo = 'ley'">Leyes Bolivia</button>
+      <button class="filtro-btn" [class.activo]="filtroTipo === 'decreto'"
+        (click)="filtroTipo = 'decreto'">Decretos</button>
+    </div>
+
+    <!-- LISTA DE NORMAS -->
+    <div class="normas-lista">
+      <div *ngFor="let n of normasFiltradas" class="norma-card"
+        (click)="verDetalle(n)">
+
+        <div class="norma-tipo-barra"
+          [style.background]="getTipoColor(n.tipo)">
+        </div>
+
+        <div class="norma-contenido">
+          <div class="norma-header">
+            <div class="norma-title-wrap">
+              <span class="norma-codigo">{{ n.codigo }}</span>
+              <h3 class="norma-nombre">{{ n.nombre }}</h3>
+            </div>
+            <div class="norma-badges">
+              <span class="tipo-badge"
+                [style.background]="getTipoColor(n.tipo) + '18'"
+                [style.color]="getTipoColor(n.tipo)">
+                {{ getTipoLabel(n.tipo) }}
+              </span>
+              <span class="estado-badge"
+                [style.background]="getEstadoColor(n.estado) + '22'"
+                [style.color]="getEstadoColor(n.estado)">
+                {{ getEstadoLabel(n.estado) }}
+              </span>
+            </div>
+          </div>
+
+          <p class="norma-desc">{{ n.descripcion }}</p>
+
+          <div class="norma-footer">
+            <div class="norma-meta">
+              <span class="meta-item">{{ n.ambito }}</span>
+              <span class="meta-sep">·</span>
+              <span class="meta-item">Vigente desde {{ n.fechaVigencia }}</span>
+              <span class="meta-sep">·</span>
+              <span class="meta-item">
+                {{ n.articulos.filter(a => a.cumple).length }}/{{ n.articulos.length }}
+                articulos cumplidos
+              </span>
+            </div>
+            <div class="norma-cumplimiento">
+              <div class="cumplimiento-barra">
+                <div class="cumplimiento-fill"
+                  [style.width.%]="n.cumplimiento"
+                  [style.background]="getEstadoColor(n.estado)">
+                </div>
+              </div>
+              <span class="cumplimiento-pct"
+                [style.color]="getEstadoColor(n.estado)">
+                {{ n.cumplimiento }}%
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="norma-arrow">
+          <svg viewBox="0 0 12 12" fill="none" width="12">
+            <path d="M4 2l4 4-4 4" stroke="#4a7fa8" stroke-width="1.5"
+              stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA DETALLE -->
+  <div *ngIf="tabActual === 'detalle' && normaSeleccionada">
+
+    <div class="detalle-header">
+      <button class="btn-volver" (click)="volverResumen()">
+        ← Volver al resumen
+      </button>
+    </div>
+
+    <div class="detalle-contenido">
+
+      <!-- INFO GENERAL -->
+      <div class="detalle-info-card">
+        <div class="detalle-info-header">
+          <div>
+            <span class="detalle-codigo">{{ normaSeleccionada.codigo }}</span>
+            <h2 class="detalle-nombre">{{ normaSeleccionada.nombre }}</h2>
+            <p class="detalle-desc">{{ normaSeleccionada.descripcion }}</p>
+          </div>
+          <div class="detalle-badges">
+            <span class="tipo-badge"
+              [style.background]="getTipoColor(normaSeleccionada.tipo) + '18'"
+              [style.color]="getTipoColor(normaSeleccionada.tipo)">
+              {{ getTipoLabel(normaSeleccionada.tipo) }}
+            </span>
+            <span class="estado-badge"
+              [style.background]="getEstadoColor(normaSeleccionada.estado) + '22'"
+              [style.color]="getEstadoColor(normaSeleccionada.estado)">
+              {{ getEstadoLabel(normaSeleccionada.estado) }}
+            </span>
+          </div>
+        </div>
+
+        <div class="detalle-cumplimiento">
+          <div class="detalle-cumplimiento-header">
+            <span class="detalle-cum-label">Nivel de cumplimiento</span>
+            <span class="detalle-cum-val"
+              [style.color]="getEstadoColor(normaSeleccionada.estado)">
+              {{ normaSeleccionada.cumplimiento }}%
+            </span>
+          </div>
+          <div class="cumplimiento-barra grande">
+            <div class="cumplimiento-fill"
+              [style.width.%]="normaSeleccionada.cumplimiento"
+              [style.background]="getEstadoColor(normaSeleccionada.estado)">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ARTICULOS -->
+      <div class="articulos-section">
+        <h3 class="seccion-titulo">Articulos y requisitos</h3>
+        <div class="articulos-lista">
+          <div *ngFor="let a of normaSeleccionada.articulos"
+            class="articulo-card"
+            [class.articulo-cumple]="a.cumple"
+            [class.articulo-no-cumple]="!a.cumple">
+
+            <div class="articulo-estado-icon">
+              <svg *ngIf="a.cumple" viewBox="0 0 24 24" fill="none"
+                width="18" height="18">
+                <circle cx="12" cy="12" r="10" fill="rgba(39,174,96,0.15)"
+                  stroke="#27ae60" stroke-width="1.5"/>
+                <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="2"
+                  stroke-linecap="round"/>
+              </svg>
+              <svg *ngIf="!a.cumple" viewBox="0 0 24 24" fill="none"
+                width="18" height="18">
+                <circle cx="12" cy="12" r="10" fill="rgba(231,76,60,0.12)"
+                  stroke="#e74c3c" stroke-width="1.5"/>
+                <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5"
+                  stroke-linecap="round"/>
+              </svg>
+            </div>
+
+            <div class="articulo-contenido">
+              <div class="articulo-header">
+                <span class="articulo-numero">{{ a.numero }}</span>
+                <span class="articulo-titulo">{{ a.titulo }}</span>
+              </div>
+              <p class="articulo-desc">{{ a.descripcion }}</p>
+              <div class="articulo-evidencia"
+                [style.border-color]="a.cumple ?
+                  'rgba(39,174,96,0.3)' : 'rgba(231,76,60,0.3)'"
+                [style.background]="a.cumple ?
+                  'rgba(39,174,96,0.06)' : 'rgba(231,76,60,0.06)'">
+                <svg viewBox="0 0 24 24" fill="none" width="12" height="12">
+                  <circle cx="12" cy="12" r="10"
+                    [attr.stroke]="a.cumple ? '#27ae60' : '#e74c3c'"
+                    stroke-width="1.5"/>
+                  <path d="M12 16v-4M12 8h.01"
+                    [attr.stroke]="a.cumple ? '#27ae60' : '#e74c3c'"
+                    stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+                <span [style.color]="a.cumple ? '#27ae60' : '#e74c3c'">
+                  {{ a.evidencia }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACCIONES REQUERIDAS -->
+      <div class="acciones-section"
+        *ngIf="normaSeleccionada.acciones.length > 0">
+        <h3 class="seccion-titulo">Acciones requeridas</h3>
+        <div class="acciones-lista">
+          <div *ngFor="let accion of normaSeleccionada.acciones; let i = index"
+            class="accion-item">
+            <div class="accion-numero">{{ i + 1 }}</div>
+            <span class="accion-texto">{{ accion }}</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,635 @@
+<div class="calidad-page">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-titulo">Calidad del Agua</h1>
+      <p class="page-sub">
+        Monitoreo de parametros — Decreto Supremo 24176 — Bolivia
+      </p>
+    </div>
+    <div class="live-badge">
+      <span class="live-dot"></span>
+      Datos en vivo
+    </div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="resumen-grid">
+    <div class="resumen-card">
+      <div class="resumen-icono" style="background:rgba(39,174,96,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <circle cx="12" cy="12" r="10" stroke="#27ae60" stroke-width="1.5"/>
+          <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <span class="resumen-valor" style="color:#27ae60">{{ totalOptimo }}</span>
+        <span class="resumen-label">Tanques optimos</span>
+      </div>
+    </div>
+    <div class="resumen-card">
+      <div class="resumen-icono" style="background:rgba(243,156,18,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+            stroke="#f39c12" stroke-width="1.5"/>
+          <path d="M12 9v4M12 17h.01" stroke="#f39c12" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <span class="resumen-valor" style="color:#f39c12">{{ totalAceptable }}</span>
+        <span class="resumen-label">Aceptables</span>
+      </div>
+    </div>
+    <div class="resumen-card">
+      <div class="resumen-icono" style="background:rgba(231,76,60,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+          <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <span class="resumen-valor" style="color:#e74c3c">{{ totalCritico }}</span>
+        <span class="resumen-label">Criticos</span>
+      </div>
+    </div>
+    <div class="resumen-card">
+      <div class="resumen-icono" style="background:rgba(30,144,214,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M12 3l1.5 5h5l-4 3 1.5 5L12 13l-4 3 1.5-5-4-3h5z"
+            stroke="#1e90d6" stroke-width="1.3"/>
+        </svg>
+      </div>
+      <div>
+        <span class="resumen-valor" style="color:#1e90d6">
+          {{ resumen.phPromedio }}
+        </span>
+        <span class="resumen-label">pH promedio</span>
+      </div>
+    </div>
+    <div class="resumen-card">
+      <div class="resumen-icono" style="background:rgba(155,89,182,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M12 2l8 4v6c0 5-4 9-8 10C8 21 4 17 4 12V6z"
+            stroke="#9b59b6" stroke-width="1.5"/>
+          <path d="M9 12l2 2 4-4" stroke="#9b59b6" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <span class="resumen-valor" style="color:#9b59b6">
+          {{ resumen.cumplimientoDS24176 }}%
+        </span>
+        <span class="resumen-label">Cumplimiento DS 24176</span>
+      </div>
+    </div>
+    <div class="resumen-card">
+      <div class="resumen-icono" style="background:rgba(30,144,214,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <circle cx="12" cy="12" r="10" stroke="#1e90d6" stroke-width="1.5"/>
+          <path d="M12 8v4M12 16h.01" stroke="#1e90d6" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <span class="resumen-valor" style="color:#1e90d6">
+          {{ resumen.totalMediciones }}
+        </span>
+        <span class="resumen-label">Total mediciones</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-bar">
+    <button class="tab-btn" [class.activo]="tabActual === 'resumen'"
+      (click)="tabActual = 'resumen'">
+      Resumen por Tanque
+    </button>
+    <button class="tab-btn" [class.activo]="tabActual === 'historial'"
+      (click)="tabActual = 'historial'">
+      Historial de Mediciones
+    </button>
+    <button class="tab-btn" [class.activo]="tabActual === 'zonas'"
+      (click)="tabActual = 'zonas'">
+      Estado por Zonas
+    </button>
+    <button class="tab-btn" [class.activo]="tabActual === 'registrar'"
+      (click)="tabActual = 'registrar'">
+      Registrar Medicion
+    </button>
+    <button class="tab-btn" [class.activo]="tabActual === 'normativa'"
+      (click)="tabActual = 'normativa'">
+      Normativa DS 24176
+    </button>
+  </div>
+
+  <!-- TAB RESUMEN POR TANQUE -->
+  <div *ngIf="tabActual === 'resumen'">
+    <div class="sensor-nota">
+      <svg viewBox="0 0 24 24" fill="none" width="13" height="13">
+        <circle cx="12" cy="12" r="10" stroke="#1e90d6" stroke-width="1.5"/>
+        <path d="M12 16v-4M12 8h.01" stroke="#1e90d6" stroke-width="1.5"
+          stroke-linecap="round"/>
+      </svg>
+      <!-- TODO: datos reales desde sensor PH-4502C via Arduino y MQTT -->
+      Ultimas lecturas de calidad por tanque — DS 24176 Bolivia
+    </div>
+
+    <div *ngIf="cargando" class="cargando-wrap">
+      <div class="spinner"></div>
+      <span>Cargando datos de calidad...</span>
+    </div>
+
+    <div class="lecturas-grid" *ngIf="!cargando">
+      <div *ngFor="let l of ultimasLecturas" class="lectura-card"
+        [class.lectura-critico]="l.estado === 'critico'"
+        [class.lectura-aceptable]="l.estado === 'aceptable'">
+
+        <div class="lectura-header">
+          <div class="lectura-tanque-info">
+            <span class="lectura-tanque">{{ l.tanqueNombre }}</span>
+            <span class="lectura-zona">{{ l.zona }}</span>
+          </div>
+          <div class="lectura-estado-badge"
+            [style.background]="getEstadoColor(l.estado) + '22'"
+            [style.color]="getEstadoColor(l.estado)">
+            {{ getEstadoLabel(l.estado) }}
+          </div>
+        </div>
+
+        <div class="lectura-ultima">
+          <span class="live-dot-small"></span>
+          {{ l.fechaMedicion }}
+        </div>
+
+        <!-- PH -->
+        <div class="parametro-row" *ngIf="l.ph">
+          <div class="parametro-info">
+            <span class="parametro-nombre">pH</span>
+            <span class="parametro-rango">Rango DS 24176: 6.5 — 8.5</span>
+          </div>
+          <div class="parametro-valor-wrap">
+            <div class="ph-barra-wrap">
+              <div class="ph-barra">
+                <div class="ph-zona-acida"></div>
+                <div class="ph-zona-neutra"></div>
+                <div class="ph-zona-alcalina"></div>
+                <div class="ph-marcador"
+                  [style.left.%]="getPHBarra(l.ph)">
+                </div>
+              </div>
+            </div>
+            <span class="parametro-valor"
+              [style.color]="getPHColor(l.ph)">
+              {{ l.ph }}
+            </span>
+          </div>
+        </div>
+
+        <!-- TURBIDEZ -->
+        <div class="parametro-row" *ngIf="l.turbidez">
+          <div class="parametro-info">
+            <span class="parametro-nombre">Turbidez</span>
+            <span class="parametro-rango">Max DS 24176: 5 NTU</span>
+          </div>
+          <div class="parametro-valor-wrap">
+            <div class="mini-barra">
+              <div class="mini-fill"
+                [style.width.%]="getTurbidezBarra(l.turbidez)"
+                [style.background]="getTurbidezColor(l.turbidez)">
+              </div>
+            </div>
+            <span class="parametro-valor"
+              [style.color]="getTurbidezColor(l.turbidez)">
+              {{ l.turbidez }} NTU
+            </span>
+          </div>
+        </div>
+
+        <!-- CLORO -->
+        <div class="parametro-row" *ngIf="l.cloro">
+          <div class="parametro-info">
+            <span class="parametro-nombre">Cloro libre</span>
+            <span class="parametro-rango">0.2 — 1.0 mg/L</span>
+          </div>
+          <div class="parametro-valor-wrap">
+            <div class="mini-barra">
+              <div class="mini-fill"
+                [style.width.%]="(l.cloro / 2) * 100"
+                [style.background]="getCloroColor(l.cloro)">
+              </div>
+            </div>
+            <span class="parametro-valor"
+              [style.color]="getCloroColor(l.cloro)">
+              {{ l.cloro }} mg/L
+            </span>
+          </div>
+        </div>
+
+        <!-- TEMPERATURA -->
+        <div class="parametro-fila-doble" *ngIf="l.temperatura">
+          <div class="parametro-mini">
+            <span class="parametro-mini-label">Temperatura</span>
+            <span class="parametro-mini-val">{{ l.temperatura }}°C</span>
+          </div>
+          <div class="parametro-mini">
+            <span class="parametro-mini-label">Estado DS 24176</span>
+            <span class="parametro-mini-val"
+              [style.color]="getEstadoColor(l.estado)">
+              {{ getPHEstado(l.ph) }}
+            </span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Sin datos -->
+      <div *ngIf="ultimasLecturas.length === 0" class="sin-datos">
+        <p>No hay lecturas de calidad registradas</p>
+        <button class="btn-registrar"
+          (click)="tabActual = 'registrar'">
+          Registrar primera medicion
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB HISTORIAL -->
+  <div *ngIf="tabActual === 'historial'">
+    <div class="filtros-bar">
+      <div class="busqueda-wrap">
+        <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+          <circle cx="11" cy="11" r="8" stroke="#4a7fa8" stroke-width="1.5"/>
+          <path d="M21 21l-4.35-4.35" stroke="#4a7fa8" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+        <input class="busqueda-input" type="text"
+          placeholder="Buscar por tanque o zona..."
+          [(ngModel)]="busqueda"/>
+      </div>
+      <select class="filtro-select" [(ngModel)]="filtroZona">
+        <option value="todos">Todas las zonas</option>
+        <option *ngFor="let z of zonas" [value]="z">{{ z }}</option>
+      </select>
+      <div class="filtros-grupo">
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'todos'"
+          (click)="filtroEstado = 'todos'">Todos</button>
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'optimo'"
+          (click)="filtroEstado = 'optimo'">Optimo</button>
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'aceptable'"
+          (click)="filtroEstado = 'aceptable'">Aceptable</button>
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'critico'"
+          (click)="filtroEstado = 'critico'">Critico</button>
+      </div>
+    </div>
+
+    <div class="tabla-wrap">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Tanque / Zona</th>
+            <th>Fecha / Hora</th>
+            <th>pH</th>
+            <th>Turbidez</th>
+            <th>Cloro</th>
+            <th>Temp.</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let l of lecturasFiltradas">
+            <td>
+              <span class="cell-tanque">{{ l.tanqueNombre }}</span>
+              <span class="cell-zona">{{ l.zona }}</span>
+            </td>
+            <td>
+              <span class="cell-fecha">{{ l.fechaMedicion }}</span>
+            </td>
+            <td>
+              <span class="valor-badge"
+                [style.background]="getPHColor(l.ph) + '22'"
+                [style.color]="getPHColor(l.ph)">
+                {{ l.ph || 'N/A' }}
+              </span>
+            </td>
+            <td>
+              <span class="valor-badge"
+                [style.background]="getTurbidezColor(l.turbidez) + '22'"
+                [style.color]="getTurbidezColor(l.turbidez)">
+                {{ l.turbidez ? l.turbidez + ' NTU' : 'N/A' }}
+              </span>
+            </td>
+            <td>
+              <span class="valor-badge"
+                [style.background]="getCloroColor(l.cloro) + '22'"
+                [style.color]="getCloroColor(l.cloro)">
+                {{ l.cloro ? l.cloro + ' mg/L' : 'N/A' }}
+              </span>
+            </td>
+            <td>
+              <span class="cell-val">
+                {{ l.temperatura ? l.temperatura + '°C' : 'N/A' }}
+              </span>
+            </td>
+            <td>
+              <span class="estado-badge"
+                [style.background]="getEstadoColor(l.estado) + '22'"
+                [style.color]="getEstadoColor(l.estado)">
+                {{ getEstadoLabel(l.estado) }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div *ngIf="lecturasFiltradas.length === 0" class="tabla-vacia">
+        <p>No se encontraron mediciones</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB ZONAS -->
+  <div *ngIf="tabActual === 'zonas'">
+    <div class="sensor-nota">
+      <svg viewBox="0 0 24 24" fill="none" width="13" height="13">
+        <circle cx="12" cy="12" r="10" stroke="#1e90d6" stroke-width="1.5"/>
+        <path d="M12 16v-4M12 8h.01" stroke="#1e90d6" stroke-width="1.5"
+          stroke-linecap="round"/>
+      </svg>
+      Estado de calidad del agua por zona — DS 24176
+    </div>
+
+    <div class="zonas-calidad-grid">
+      <div *ngFor="let z of lecturasZonas" class="zona-calidad-card"
+        [class.zona-critica]="!z.cumpleDS24176">
+
+        <div class="zona-calidad-header">
+          <span class="zona-calidad-nombre">{{ z.zona }}</span>
+          <span class="zona-calidad-badge"
+            [style.background]="getEstadoColor(z.estado) + '22'"
+            [style.color]="getEstadoColor(z.estado)">
+            {{ getEstadoLabel(z.estado) }}
+          </span>
+        </div>
+
+        <div class="zona-calidad-params">
+          <div class="zona-param">
+            <span class="zona-param-label">pH</span>
+            <span class="zona-param-val"
+              [style.color]="getPHColor(z.ph)">
+              {{ z.ph || 'N/A' }}
+            </span>
+          </div>
+          <div class="zona-param">
+            <span class="zona-param-label">Turbidez</span>
+            <span class="zona-param-val"
+              [style.color]="getTurbidezColor(z.turbidez)">
+              {{ z.turbidez ? z.turbidez + ' NTU' : 'N/A' }}
+            </span>
+          </div>
+          <div class="zona-param">
+            <span class="zona-param-label">Cloro</span>
+            <span class="zona-param-val"
+              [style.color]="getCloroColor(z.cloro)">
+              {{ z.cloro ? z.cloro + ' mg/L' : 'N/A' }}
+            </span>
+          </div>
+          <div class="zona-param">
+            <span class="zona-param-label">Temp.</span>
+            <span class="zona-param-val">
+              {{ z.temperatura ? z.temperatura + '°C' : 'N/A' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="zona-calidad-cumplimiento"
+          [style.background]="z.cumpleDS24176 ?
+            'rgba(39,174,96,0.1)' : 'rgba(231,76,60,0.1)'"
+          [style.border-color]="z.cumpleDS24176 ?
+            'rgba(39,174,96,0.3)' : 'rgba(231,76,60,0.3)'">
+          <svg viewBox="0 0 24 24" fill="none" width="12" height="12">
+            <ng-container *ngIf="z.cumpleDS24176">
+              <circle cx="12" cy="12" r="10" stroke="#27ae60" stroke-width="1.5"/>
+              <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5"
+                stroke-linecap="round"/>
+            </ng-container>
+            <ng-container *ngIf="!z.cumpleDS24176">
+              <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+              <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5"
+                stroke-linecap="round"/>
+            </ng-container>
+          </svg>
+          <span [style.color]="z.cumpleDS24176 ? '#27ae60' : '#e74c3c'">
+            {{ z.cumpleDS24176 ? 'Cumple DS 24176' : 'No cumple DS 24176' }}
+          </span>
+        </div>
+
+        <div class="zona-calidad-fecha">
+          Ultima medicion: {{ z.fechaMedicion ?
+            (z.fechaMedicion | date:'short') : 'Sin datos' }}
+        </div>
+      </div>
+
+      <div *ngIf="lecturasZonas.length === 0" class="sin-datos">
+        <p>No hay datos de calidad por zona</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB REGISTRAR -->
+  <div *ngIf="tabActual === 'registrar'">
+    <div class="sensor-nota" style="border-color:rgba(243,156,18,0.3);
+      background:rgba(243,156,18,0.06);">
+      <svg viewBox="0 0 24 24" fill="none" width="13" height="13">
+        <circle cx="12" cy="12" r="10" stroke="#f39c12" stroke-width="1.5"/>
+        <path d="M12 16v-4M12 8h.01" stroke="#f39c12" stroke-width="1.5"
+          stroke-linecap="round"/>
+      </svg>
+      <!-- TODO: eliminar este formulario cuando Arduino este conectado
+           Los datos llegaran automaticamente via MQTT -->
+      Registro manual — pendiente sensor PH-4502C via Arduino
+    </div>
+
+    <div class="form-calidad-card">
+      <h3 class="form-calidad-titulo">Nueva Medicion de Calidad</h3>
+
+      <div *ngIf="mensajeExito" class="exito-msg">
+        <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+          <circle cx="12" cy="12" r="10" stroke="#27ae60" stroke-width="1.5"/>
+          <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+        {{ mensajeExito }}
+      </div>
+
+      <div *ngIf="error" class="error-msg">{{ error }}</div>
+
+      <div class="form-grid">
+        <div class="form-grupo form-grupo-full">
+          <label class="form-label">Tanque</label>
+          <select class="form-input form-select"
+            [(ngModel)]="formulario.tanqueId"
+            (change)="onTanqueChange()">
+            <option *ngFor="let t of tanquesDisponibles" [value]="t.id">
+              {{ t.nombre }} — {{ t.zona }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label">
+            pH
+            <span class="form-label-rango">(DS 24176: 6.5 — 8.5)</span>
+          </label>
+          <input type="number" class="form-input"
+            [(ngModel)]="formulario.ph"
+            step="0.1" min="0" max="14"
+            placeholder="7.0"/>
+          <span class="form-hint"
+            [style.color]="getPHColor(formulario.ph)">
+            {{ getPHEstado(formulario.ph) }}
+          </span>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label">
+            Turbidez (NTU)
+            <span class="form-label-rango">(DS 24176: max 5 NTU)</span>
+          </label>
+          <input type="number" class="form-input"
+            [(ngModel)]="formulario.turbidez"
+            step="0.1" min="0"
+            placeholder="2.0"/>
+          <span class="form-hint"
+            [style.color]="getTurbidezColor(formulario.turbidez)">
+            {{ formulario.turbidez <= DS24176.TURBIDEZ_MAX ?
+              'Dentro del rango' : 'Excede el limite DS 24176' }}
+          </span>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label">
+            Cloro libre (mg/L)
+            <span class="form-label-rango">(DS 24176: 0.2 — 1.0)</span>
+          </label>
+          <input type="number" class="form-input"
+            [(ngModel)]="formulario.cloro"
+            step="0.01" min="0"
+            placeholder="0.5"/>
+          <span class="form-hint"
+            [style.color]="getCloroColor(formulario.cloro)">
+            {{ formulario.cloro >= DS24176.CLORO_MIN &&
+               formulario.cloro <= DS24176.CLORO_MAX ?
+              'Dentro del rango' : 'Fuera del rango DS 24176' }}
+          </span>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label">
+            Temperatura (°C)
+            <span class="form-label-rango">(DS 24176: max 30°C)</span>
+          </label>
+          <input type="number" class="form-input"
+            [(ngModel)]="formulario.temperatura"
+            step="0.1" min="0" max="50"
+            placeholder="16.0"/>
+        </div>
+
+        <div class="form-grupo form-grupo-full">
+          <label class="form-label">Observaciones</label>
+          <input type="text" class="form-input"
+            [(ngModel)]="formulario.observaciones"
+            placeholder="Observaciones adicionales..."/>
+        </div>
+      </div>
+
+      <div class="form-acciones">
+        <button class="btn-cancelar" (click)="tabActual = 'resumen'">
+          Cancelar
+        </button>
+        <button class="btn-guardar" (click)="registrarMedicion()"
+          [disabled]="guardando">
+          <span *ngIf="!guardando">Registrar medicion</span>
+          <span *ngIf="guardando" class="spinner-wrap">
+            <span class="spinner"></span>
+            Guardando...
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB NORMATIVA DS 24176 -->
+  <div *ngIf="tabActual === 'normativa'">
+    <div class="normativa-header">
+      <div class="normativa-titulo-wrap">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M12 2l8 4v6c0 5-4 9-8 10C8 21 4 17 4 12V6z"
+            stroke="#27ae60" stroke-width="1.5"/>
+          <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+        <div>
+          <h2 class="normativa-titulo">Decreto Supremo 24176 — Bolivia</h2>
+          <p class="normativa-sub">
+            Reglamento en Materia de Contaminacion Hidrica.
+            Parametros de calidad para agua potable de consumo humano.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="parametros-lista">
+      <div *ngFor="let p of parametrosDS24176" class="parametro-card">
+        <div class="parametro-card-header">
+          <span class="parametro-card-nombre">{{ p.nombre }}</span>
+          <span class="parametro-card-unidad">{{ p.unidad }}</span>
+        </div>
+        <p class="parametro-card-desc">{{ p.descripcion }}</p>
+        <div class="parametro-card-valores">
+          <div class="valor-norma" *ngIf="p.minimo !== null">
+            <span class="valor-norma-label">Minimo</span>
+            <span class="valor-norma-val">{{ p.minimo }} {{ p.unidad }}</span>
+          </div>
+          <div class="valor-norma">
+            <span class="valor-norma-label">Maximo</span>
+            <span class="valor-norma-val">{{ p.maximo }} {{ p.unidad }}</span>
+          </div>
+        </div>
+
+        <!-- Estado actual por tanque -->
+        <div class="parametro-estado-actual">
+          <span class="parametro-estado-titulo">Estado actual en tanques:</span>
+          <div class="tanques-estado-lista">
+            <ng-container *ngFor="let l of ultimasLecturas">
+              <div class="tanque-estado-mini">
+                <span class="tanque-estado-nombre">{{ l.zona }}</span>
+                <span class="tanque-estado-val"
+                  [style.color]="p.nombre.includes('pH') ?
+                    getPHColor(l.ph) :
+                    p.nombre.includes('Turbidez') ?
+                    getTurbidezColor(l.turbidez) :
+                    p.nombre.includes('Cloro') ?
+                    getCloroColor(l.cloro) :
+                    '#94b5cc'">
+                  {{ p.nombre.includes('pH') ? l.ph :
+                     p.nombre.includes('Turbidez') ? (l.turbidez + ' NTU') :
+                     p.nombre.includes('Cloro') ? (l.cloro + ' mg/L') :
+                     (l.temperatura + '°C') }}
+                </span>
+              </div>
+            </ng-container>
+            <div *ngIf="ultimasLecturas.length === 0"
+              class="sin-lecturas">
+              Sin datos de calidad registrados
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

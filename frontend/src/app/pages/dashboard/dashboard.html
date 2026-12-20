@@ -1,0 +1,195 @@
+<div class="dashboard">
+
+  <!-- HEADER -->
+  <div class="dash-header">
+    <div class="dash-header-left">
+      <h1 class="dash-title">Dashboard</h1>
+      <p class="dash-sub">Sistema de Gestión Hídrica — Potosí, Bolivia</p>
+    </div>
+    <div class="dash-header-right">
+      <div class="fecha-pill">
+        <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+          <rect x="3" y="4" width="18" height="18" rx="2" stroke="#1e90d6" stroke-width="1.5"/>
+          <path d="M3 9h18M8 2v4M16 2v4" stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span>{{ fechaActual | date:'EEEE, d MMMM yyyy' }}</span>
+      </div>
+      <div class="live-indicator">
+        <span class="live-dot"></span>
+        <span>En vivo</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TARJETAS RESUMEN -->
+  <div class="tarjetas-grid">
+    <div *ngFor="let t of tarjetas" class="tarjeta" [style.border-left-color]="getEstadoColor(t.estado)">
+      <div class="tarjeta-header">
+        <span class="tarjeta-titulo">{{ t.titulo }}</span>
+        <div class="tarjeta-icono" [style.background]="getEstadoColor(t.estado) + '22'">
+          <!-- icono tanque -->
+          <ng-container *ngIf="t.icono === 'tanque'">
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+              <rect x="4" y="8" width="16" height="12" rx="2" [attr.stroke]="getEstadoColor(t.estado)" stroke-width="1.5"/>
+              <path d="M8 8V6a4 4 0 018 0v2" [attr.stroke]="getEstadoColor(t.estado)" stroke-width="1.5"/>
+              <rect x="4" y="15" width="16" height="5" [attr.fill]="getEstadoColor(t.estado)" opacity="0.3"/>
+            </svg>
+          </ng-container>
+          <!-- icono nivel -->
+          <ng-container *ngIf="t.icono === 'nivel'">
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+              <path d="M12 2C8 8 5 11 5 15a7 7 0 0014 0c0-4-3-7-7-13z" [attr.stroke]="getEstadoColor(t.estado)" stroke-width="1.5"/>
+            </svg>
+          </ng-container>
+          <!-- icono ph -->
+          <ng-container *ngIf="t.icono === 'ph'">
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+              <path d="M12 3l1.5 5h5l-4 3 1.5 5L12 13l-4 3 1.5-5-4-3h5z" [attr.stroke]="getEstadoColor(t.estado)" stroke-width="1.3"/>
+            </svg>
+          </ng-container>
+          <!-- icono alerta -->
+          <ng-container *ngIf="t.icono === 'alerta'">
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+              <path d="M12 2a7 7 0 00-7 7c0 3.5-1.5 5-1.5 5h17S19 12.5 19 9a7 7 0 00-7-7z" [attr.stroke]="getEstadoColor(t.estado)" stroke-width="1.5"/>
+              <path d="M10 19a2 2 0 004 0" [attr.stroke]="getEstadoColor(t.estado)" stroke-width="1.5"/>
+            </svg>
+          </ng-container>
+          <!-- icono domicilio -->
+          <ng-container *ngIf="t.icono === 'domicilio'">
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+              <path d="M3 12L12 4l9 8" [attr.stroke]="getEstadoColor(t.estado)" stroke-width="1.5" stroke-linecap="round"/>
+              <path d="M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9" [attr.stroke]="getEstadoColor(t.estado)" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </ng-container>
+          <!-- icono cobertura -->
+          <ng-container *ngIf="t.icono === 'cobertura'">
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+              <circle cx="12" cy="12" r="9" [attr.stroke]="getEstadoColor(t.estado)" stroke-width="1.5"/>
+              <path d="M12 3a9 9 0 010 18M3 12h18" [attr.stroke]="getEstadoColor(t.estado)" stroke-width="1" opacity="0.5"/>
+            </svg>
+          </ng-container>
+        </div>
+      </div>
+      <div class="tarjeta-valor">
+        {{ t.valor }}<span class="tarjeta-unidad"> {{ t.unidad }}</span>
+      </div>
+      <div class="tarjeta-tendencia" [style.color]="getEstadoColor(t.estado)">
+        {{ t.tendencia }}
+      </div>
+    </div>
+  </div>
+
+  <!-- FILA PRINCIPAL -->
+  <div class="fila-principal">
+
+    <!-- TANQUES -->
+    <div class="panel panel-tanques">
+      <div class="panel-header">
+        <span class="panel-titulo">Niveles de Tanques</span>
+        <span class="panel-sub">Tiempo real — Red Principal</span>
+        <!-- TODO: datos en tiempo real desde sensor ultrasónico Arduino -->
+      </div>
+      <div class="tanques-lista">
+        <div *ngFor="let t of tanques" class="tanque-item">
+          <div class="tanque-info">
+            <span class="tanque-nombre">{{ t.nombre }}</span>
+            <span class="tanque-zona">{{ t.zona }}</span>
+          </div>
+          <div class="tanque-barra-wrap">
+            <div class="tanque-barra">
+              <div class="tanque-fill"
+                [style.width.%]="t.nivel"
+                [style.background]="getEstadoColor(t.estado)">
+              </div>
+            </div>
+            <span class="tanque-pct" [style.color]="getEstadoColor(t.estado)">
+              {{ t.nivel }}%
+            </span>
+          </div>
+          <span class="tanque-estado-badge"
+            [style.background]="getEstadoColor(t.estado) + '22'"
+            [style.color]="getEstadoColor(t.estado)">
+            {{ getEstadoLabel(t.estado) }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTAS RECIENTES -->
+    <div class="panel panel-alertas">
+      <div class="panel-header">
+        <span class="panel-titulo">Alertas Recientes</span>
+        <span class="panel-badge-count">{{ alertas.length }}</span>
+      </div>
+      <div class="alertas-lista">
+        <div *ngFor="let a of alertas" class="alerta-item"
+          [style.border-left-color]="getEstadoColor(a.tipo)">
+          <div class="alerta-dot" [style.background]="getEstadoColor(a.tipo)"></div>
+          <div class="alerta-contenido">
+            <span class="alerta-mensaje">{{ a.mensaje }}</span>
+            <span class="alerta-zona">{{ a.zona }}</span>
+          </div>
+          <span class="alerta-hora">{{ a.hora }}</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FILA SECUNDARIA -->
+  <div class="fila-secundaria">
+
+    <!-- GRÁFICO CONSUMO SEMANAL -->
+    <div class="panel panel-grafico">
+      <div class="panel-header">
+        <span class="panel-titulo">Consumo Semanal</span>
+        <span class="panel-sub">Últimos 7 días — m³</span>
+        <!-- TODO: datos históricos desde PostgreSQL -->
+      </div>
+      <div class="grafico-barras">
+        <div *ngFor="let d of consumoSemanal" class="barra-col">
+          <span class="barra-valor">{{ d.valor }}</span>
+          <div class="barra-wrap">
+            <div class="barra-fill" [style.height.%]="getBarHeight(d.valor)"></div>
+          </div>
+          <span class="barra-dia">{{ d.dia }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ZONAS -->
+    <div class="panel panel-zonas">
+      <div class="panel-header">
+        <span class="panel-titulo">Estado por Zonas</span>
+        <span class="panel-sub">Potosí — Distribución hídrica</span>
+      </div>
+      <div class="zonas-lista">
+        <div *ngFor="let z of zonas" class="zona-item">
+          <div class="zona-indicador" [style.background]="getEstadoColor(z.estado)"></div>
+          <div class="zona-info">
+            <span class="zona-nombre">{{ z.nombre }}</span>
+            <span class="zona-detalle">{{ z.domicilios }} domicilios</span>
+          </div>
+          <div class="zona-cobertura">
+            <div class="zona-barra">
+              <div class="zona-fill"
+                [style.width.%]="z.cobertura"
+                [style.background]="getEstadoColor(z.estado)">
+              </div>
+            </div>
+            <span class="zona-pct" [style.color]="getEstadoColor(z.estado)">
+              {{ z.cobertura }}%
+            </span>
+          </div>
+          <span class="zona-badge"
+            [style.background]="getEstadoColor(z.estado) + '22'"
+            [style.color]="getEstadoColor(z.estado)">
+            {{ getEstadoLabel(z.estado) }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>

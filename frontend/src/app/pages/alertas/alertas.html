@@ -1,0 +1,381 @@
+<div class="alertas-page">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-titulo">Alertas y Notificaciones</h1>
+      <p class="page-sub">Monitoreo de condiciones críticas — ISO 24512 / Ley 2066 / DS 24176</p>
+    </div>
+    <div class="header-acciones">
+      <button class="btn-atender-todas"
+        *ngIf="tabActual === 'activas' && alertasActivas.length > 0"
+        (click)="atenderTodas()">
+        Marcar todas como atendidas
+      </button>
+    </div>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="resumen-grid">
+    <div class="resumen-card critico" (click)="filtroTipo = 'critico'; tabActual = 'activas'"
+      [class.resumen-activo]="filtroTipo === 'critico'">
+      <div class="resumen-icono">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+          <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="resumen-info">
+        <span class="resumen-valor" style="color:#e74c3c">{{ totalCriticas }}</span>
+        <span class="resumen-label">Críticas</span>
+      </div>
+      <div class="resumen-pulse" *ngIf="totalCriticas > 0"></div>
+    </div>
+    <div class="resumen-card warning" (click)="filtroTipo = 'warning'; tabActual = 'activas'"
+      [class.resumen-activo]="filtroTipo === 'warning'">
+      <div class="resumen-icono">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+            stroke="#f39c12" stroke-width="1.5"/>
+          <path d="M12 9v4M12 17h.01" stroke="#f39c12" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="resumen-info">
+        <span class="resumen-valor" style="color:#f39c12">{{ totalWarning }}</span>
+        <span class="resumen-label">Advertencias</span>
+      </div>
+    </div>
+    <div class="resumen-card info" (click)="filtroTipo = 'info'; tabActual = 'activas'"
+      [class.resumen-activo]="filtroTipo === 'info'">
+      <div class="resumen-icono">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <circle cx="12" cy="12" r="10" stroke="#1e90d6" stroke-width="1.5"/>
+          <path d="M12 16v-4M12 8h.01" stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="resumen-info">
+        <span class="resumen-valor" style="color:#1e90d6">{{ totalInfo }}</span>
+        <span class="resumen-label">Informativas</span>
+      </div>
+    </div>
+    <div class="resumen-card atendidas"
+      (click)="filtroTipo = 'todos'; tabActual = 'historial'"
+      [class.resumen-activo]="tabActual === 'historial'">
+      <div class="resumen-icono">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <circle cx="12" cy="12" r="10" stroke="#27ae60" stroke-width="1.5"/>
+          <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="resumen-info">
+        <span class="resumen-valor" style="color:#27ae60">{{ totalAtendidas }}</span>
+        <span class="resumen-label">Atendidas</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-bar">
+    <button class="tab-btn" [class.activo]="tabActual === 'activas'"
+      (click)="tabActual = 'activas'">
+      Alertas Activas
+      <span class="tab-count" *ngIf="alertasActivas.length > 0">
+        {{ alertasActivas.length }}
+      </span>
+    </button>
+    <button class="tab-btn" [class.activo]="tabActual === 'historial'"
+      (click)="tabActual = 'historial'">
+      Historial
+    </button>
+    <button class="tab-btn" [class.activo]="tabActual === 'umbrales'"
+      (click)="tabActual = 'umbrales'">
+      Configurar Umbrales
+    </button>
+  </div>
+
+  <!-- FILTROS -->
+  <div class="filtros-bar" *ngIf="tabActual !== 'umbrales'">
+    <div class="busqueda-wrap">
+      <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+        <circle cx="11" cy="11" r="8" stroke="#4a7fa8" stroke-width="1.5"/>
+        <path d="M21 21l-4.35-4.35" stroke="#4a7fa8" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <input class="busqueda-input" type="text"
+        placeholder="Buscar por mensaje, zona o tanque..."
+        [(ngModel)]="busqueda"/>
+    </div>
+    <div class="filtros-grupo">
+      <button class="filtro-btn" [class.activo]="filtroTipo === 'todos'"
+        (click)="filtroTipo = 'todos'">Todos</button>
+      <button class="filtro-btn critico-btn" [class.activo]="filtroTipo === 'critico'"
+        (click)="filtroTipo = 'critico'">Crítico</button>
+      <button class="filtro-btn warning-btn" [class.activo]="filtroTipo === 'warning'"
+        (click)="filtroTipo = 'warning'">Advertencia</button>
+      <button class="filtro-btn info-btn" [class.activo]="filtroTipo === 'info'"
+        (click)="filtroTipo = 'info'">Info</button>
+    </div>
+    <div class="filtros-grupo">
+      <button class="filtro-btn" [class.activo]="filtroCategoria === 'todos'"
+        (click)="filtroCategoria = 'todos'">Todas</button>
+      <button class="filtro-btn" [class.activo]="filtroCategoria === 'nivel'"
+        (click)="filtroCategoria = 'nivel'">Nivel</button>
+      <button class="filtro-btn" [class.activo]="filtroCategoria === 'ph'"
+        (click)="filtroCategoria = 'ph'">pH</button>
+      <button class="filtro-btn" [class.activo]="filtroCategoria === 'suministro'"
+        (click)="filtroCategoria = 'suministro'">Suministro</button>
+      <button class="filtro-btn" [class.activo]="filtroCategoria === 'consumo'"
+        (click)="filtroCategoria = 'consumo'">Consumo</button>
+      <button class="filtro-btn" [class.activo]="filtroCategoria === 'dispositivo'"
+        (click)="filtroCategoria = 'dispositivo'">IoT</button>
+    </div>
+  </div>
+
+  <!-- TAB ALERTAS ACTIVAS -->
+  <div *ngIf="tabActual === 'activas'">
+    <div *ngIf="alertasActivas.length === 0" class="sin-alertas">
+      <svg viewBox="0 0 24 24" fill="none" width="48" height="48">
+        <circle cx="12" cy="12" r="10" stroke="#27ae60" stroke-width="1.5"/>
+        <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <p class="sin-alertas-titulo">Sin alertas activas</p>
+      <p class="sin-alertas-sub">El sistema está operando dentro de los parámetros normales</p>
+    </div>
+
+    <div class="alertas-lista">
+      <div *ngFor="let a of alertasActivas" class="alerta-card"
+        [class.alerta-critico]="a.tipo === 'critico'"
+        [class.alerta-warning]="a.tipo === 'warning'"
+        [class.alerta-info]="a.tipo === 'info'">
+
+        <div class="alerta-indicador"
+          [style.background]="getTipoColor(a.tipo)">
+        </div>
+
+        <div class="alerta-icono-wrap"
+          [style.background]="getTipoColor(a.tipo) + '18'">
+          <svg *ngIf="a.tipo === 'critico'" viewBox="0 0 24 24" fill="none"
+            width="20" height="20">
+            <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+            <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5"
+              stroke-linecap="round"/>
+          </svg>
+          <svg *ngIf="a.tipo === 'warning'" viewBox="0 0 24 24" fill="none"
+            width="20" height="20">
+            <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+              stroke="#f39c12" stroke-width="1.5"/>
+            <path d="M12 9v4M12 17h.01" stroke="#f39c12" stroke-width="1.5"
+              stroke-linecap="round"/>
+          </svg>
+          <svg *ngIf="a.tipo === 'info'" viewBox="0 0 24 24" fill="none"
+            width="20" height="20">
+            <circle cx="12" cy="12" r="10" stroke="#1e90d6" stroke-width="1.5"/>
+            <path d="M12 16v-4M12 8h.01" stroke="#1e90d6" stroke-width="1.5"
+              stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <div class="alerta-contenido">
+          <div class="alerta-top">
+            <span class="alerta-tipo-badge"
+              [style.background]="getTipoColor(a.tipo) + '22'"
+              [style.color]="getTipoColor(a.tipo)">
+              {{ getTipoLabel(a.tipo) }}
+            </span>
+            <span class="alerta-cat-badge"
+              [style.background]="getCategoriaColor(a.categoria) + '18'"
+              [style.color]="getCategoriaColor(a.categoria)">
+              {{ getCategoriaLabel(a.categoria) }}
+            </span>
+            <span class="alerta-hora">{{ a.hora }}</span>
+          </div>
+          <p class="alerta-mensaje">{{ a.mensaje }}</p>
+          <p class="alerta-detalle">{{ a.detalle }}</p>
+          <div class="alerta-ubicacion">
+            <svg viewBox="0 0 24 24" fill="none" width="12" height="12">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"
+                stroke="#4a7fa8" stroke-width="1.5"/>
+            </svg>
+            <span>{{ a.zona }} — {{ a.tanque }}</span>
+          </div>
+        </div>
+
+        <div class="alerta-acciones">
+          <button class="btn-atender" (click)="atenderAlerta(a)">
+            <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+              <path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round"/>
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+            Atender
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB HISTORIAL -->
+  <div *ngIf="tabActual === 'historial'">
+    <div class="tabla-wrap">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Categoría</th>
+            <th>Mensaje</th>
+            <th>Zona / Tanque</th>
+            <th>Fecha</th>
+            <th>Atendida por</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let a of alertasHistorial">
+            <td>
+              <span class="tipo-badge"
+                [style.background]="getTipoColor(a.tipo) + '22'"
+                [style.color]="getTipoColor(a.tipo)">
+                {{ getTipoLabel(a.tipo) }}
+              </span>
+            </td>
+            <td>
+              <span class="cat-badge"
+                [style.background]="getCategoriaColor(a.categoria) + '18'"
+                [style.color]="getCategoriaColor(a.categoria)">
+                {{ getCategoriaLabel(a.categoria) }}
+              </span>
+            </td>
+            <td>
+              <span class="cell-mensaje">{{ a.mensaje }}</span>
+              <span class="cell-detalle">{{ a.detalle }}</span>
+            </td>
+            <td>
+              <span class="cell-zona">{{ a.zona }}</span>
+              <span class="cell-tanque">{{ a.tanque }}</span>
+            </td>
+            <td>
+              <span class="cell-fecha">{{ a.fecha }}</span>
+              <span class="cell-hora">{{ a.hora }}</span>
+            </td>
+            <td>
+              <span class="cell-atendida">{{ a.atendidaPor }}</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div *ngIf="alertasHistorial.length === 0" class="tabla-vacia">
+        <p>No hay alertas en el historial</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB UMBRALES -->
+  <div *ngIf="tabActual === 'umbrales'">
+    <div class="umbrales-header">
+      <div class="umbrales-info">
+        <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+          <circle cx="12" cy="12" r="10" stroke="#1e90d6" stroke-width="1.5"/>
+          <path d="M12 16v-4M12 8h.01" stroke="#1e90d6" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+        <span>
+          Umbrales basados en ISO 24512, DS 24176 y Ley 2066.
+          <!-- TODO: estos umbrales se aplicarán a datos reales del sensor Arduino -->
+        </span>
+      </div>
+      <button class="btn-nuevo-umbral" (click)="abrirModalUmbral()">
+        + Nuevo umbral
+      </button>
+    </div>
+
+    <div class="umbrales-lista">
+      <div *ngFor="let u of umbrales" class="umbral-card"
+        [class.umbral-inactivo]="!u.activo">
+        <div class="umbral-header">
+          <div>
+            <span class="umbral-nombre">{{ u.nombre }}</span>
+            <span class="umbral-param">{{ u.parametro }}</span>
+          </div>
+          <div class="umbral-acciones">
+            <div class="toggle" [class.toggle-on]="u.activo"
+              (click)="toggleUmbral(u)">
+              <div class="toggle-thumb"></div>
+            </div>
+            <button class="btn-editar-umbral" (click)="abrirModalUmbral(u)">
+              <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+                <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"
+                  stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"
+                  stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="umbral-valores">
+          <div class="umbral-rango">
+            <span class="umbral-rango-label">Mínimo</span>
+            <span class="umbral-rango-val">{{ u.valorMinimo }} {{ u.unidad }}</span>
+          </div>
+          <div class="umbral-separador">—</div>
+          <div class="umbral-rango">
+            <span class="umbral-rango-label">Máximo</span>
+            <span class="umbral-rango-val">{{ u.valorMaximo }} {{ u.unidad }}</span>
+          </div>
+          <span class="umbral-unidad-badge">{{ u.unidad }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL UMBRAL -->
+  <div class="modal-overlay" *ngIf="mostrarModalUmbral" (click)="cerrarModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3 class="modal-titulo">
+        {{ modoEdicionUmbral ? 'Editar Umbral' : 'Nuevo Umbral' }}
+      </h3>
+
+      <div class="modal-form">
+        <div class="form-grupo">
+          <label class="form-label">Nombre del umbral *</label>
+          <input type="text" class="form-input"
+            placeholder="Ej: Nivel mínimo de tanque"
+            [(ngModel)]="umbralEdicion.nombre"/>
+        </div>
+        <div class="form-grupo">
+          <label class="form-label">Parámetro</label>
+          <input type="text" class="form-input"
+            placeholder="Ej: nivel_minimo"
+            [(ngModel)]="umbralEdicion.parametro"/>
+        </div>
+        <div class="form-fila">
+          <div class="form-grupo">
+            <label class="form-label">Valor mínimo</label>
+            <input type="number" class="form-input"
+              [(ngModel)]="umbralEdicion.valorMinimo"/>
+          </div>
+          <div class="form-grupo">
+            <label class="form-label">Valor máximo</label>
+            <input type="number" class="form-input"
+              [(ngModel)]="umbralEdicion.valorMaximo"/>
+          </div>
+        </div>
+        <div class="form-grupo">
+          <label class="form-label">Unidad</label>
+          <select class="form-input form-select" [(ngModel)]="umbralEdicion.unidad">
+            <option value="%">% (Porcentaje)</option>
+            <option value="pH">pH</option>
+            <option value="min">min (Minutos)</option>
+            <option value="m³">m³ (Metros cúbicos)</option>
+            <option value="NTU">NTU (Turbidez)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-acciones">
+        <button class="btn-cancelar" (click)="cerrarModal()">Cancelar</button>
+        <button class="btn-guardar" (click)="guardarUmbral()">
+          {{ modoEdicionUmbral ? 'Guardar cambios' : 'Crear umbral' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

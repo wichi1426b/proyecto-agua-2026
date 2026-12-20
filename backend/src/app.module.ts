@@ -1,0 +1,59 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from './auth/auth.module';
+import { UsuariosModule } from './usuarios/usuarios.module';
+import { TanquesModule } from './tanques/tanques.module';
+import { ZonasModule } from './zonas/zonas.module';
+import { DomiciliosModule } from './domicilios/domicilios.module';
+import { AlertasModule } from './alertas/alertas.module';
+import { IotModule } from './iot/iot.module';
+import { WebsocketModule } from './websocket/websocket.module';
+import { ReportesModule } from './reportes/reportes.module';
+import { CalidadModule } from './calidad/calidad.module';
+import { PrediccionModule } from './prediccion/prediccion.module';
+import { RedModule } from './red/red.module';
+import { AuditoriaModule } from './auditoria/auditoria.module';
+import { ConfiguracionModule } from './configuracion/configuracion.module';
+import { SerialModule } from './serial/serial.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: '.env',
+    }),
+    TypeOrmModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: (configService: ConfigService) => ({
+        type: 'mysql',
+        host: configService.get<string>('DB_HOST'),
+        port: configService.get<number>('DB_PORT'),
+        username: configService.get<string>('DB_USERNAME'),
+        password: configService.get<string>('DB_PASSWORD'),
+        database: configService.get<string>('DB_DATABASE'),
+        entities: [__dirname + '/**/*.entity{.ts,.js}'],
+        synchronize: true,
+        logging: false,
+        charset: 'utf8mb4',
+      }),
+      inject: [ConfigService],
+    }),
+    AuthModule,
+    UsuariosModule,
+    TanquesModule,
+    ZonasModule,
+    DomiciliosModule,
+    AlertasModule,
+    IotModule,
+    WebsocketModule,
+    ReportesModule,
+    CalidadModule,
+    PrediccionModule,
+    RedModule,
+    AuditoriaModule,
+    ConfiguracionModule,
+    SerialModule,
+  ],
+})
+export class AppModule {}

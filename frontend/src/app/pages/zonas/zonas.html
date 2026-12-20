@@ -1,0 +1,505 @@
+<div class="zonas-page">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-titulo">Zonas y Sectores</h1>
+      <p class="page-sub">
+        Distribución hídrica — Potosí, Bolivia — Ley 300
+      </p>
+    </div>
+    <button class="btn-nuevo" (click)="abrirFormulario()"
+      *ngIf="vistaActual === 'lista'">
+      <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+        <path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="2"
+          stroke-linecap="round"/>
+      </svg>
+      Nueva Zona
+    </button>
+  </div>
+
+  <!-- RESUMEN -->
+  <div class="resumen-grid" *ngIf="vistaActual === 'lista'">
+    <div class="resumen-card">
+      <div class="resumen-icono" style="background:rgba(30,144,214,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"
+            stroke="#1e90d6" stroke-width="1.5"/>
+          <circle cx="12" cy="9" r="2.5" stroke="#1e90d6" stroke-width="1.2"/>
+        </svg>
+      </div>
+      <div>
+        <span class="resumen-valor">{{ zonas.length }}</span>
+        <span class="resumen-label">Zonas registradas</span>
+      </div>
+    </div>
+    <div class="resumen-card">
+      <div class="resumen-icono" style="background:rgba(243,156,18,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M3 12L12 4l9 8" stroke="#f39c12" stroke-width="1.5"
+            stroke-linecap="round"/>
+          <path d="M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9"
+            stroke="#f39c12" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div>
+        <span class="resumen-valor">{{ totalDomicilios }}</span>
+        <span class="resumen-label">Total domicilios</span>
+      </div>
+    </div>
+    <div class="resumen-card">
+      <div class="resumen-icono" style="background:rgba(39,174,96,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <circle cx="12" cy="12" r="10" stroke="#27ae60" stroke-width="1.5"/>
+          <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <span class="resumen-valor">{{ coberturaPromedio }}%</span>
+        <span class="resumen-label">Cobertura promedio</span>
+      </div>
+    </div>
+    <div class="resumen-card">
+      <div class="resumen-icono" style="background:rgba(155,89,182,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <circle cx="12" cy="12" r="3" stroke="#9b59b6" stroke-width="1.5"/>
+          <path d="M12 2v2M12 20v2M2 12h2M20 12h2" stroke="#9b59b6"
+            stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <span class="resumen-valor">{{ totalPoblacion | number }}</span>
+        <span class="resumen-label">Población total</span>
+      </div>
+    </div>
+    <div class="resumen-card">
+      <div class="resumen-icono" style="background:rgba(30,144,214,0.12)">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20">
+          <path d="M12 2C8 8 5 11 5 15a7 7 0 0014 0c0-4-3-7-7-13z"
+            stroke="#1e90d6" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div>
+        <span class="resumen-valor">{{ consumoTotal | number }} m³</span>
+        <span class="resumen-label">Consumo mensual total</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA LISTA -->
+  <div *ngIf="vistaActual === 'lista'">
+
+    <!-- FILTROS -->
+    <div class="filtros-bar">
+      <div class="busqueda-wrap">
+        <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+          <circle cx="11" cy="11" r="8" stroke="#4a7fa8" stroke-width="1.5"/>
+          <path d="M21 21l-4.35-4.35" stroke="#4a7fa8" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+        <input class="busqueda-input" type="text"
+          placeholder="Buscar zona, sector..."
+          [(ngModel)]="busqueda"/>
+      </div>
+      <div class="filtros-grupo">
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'todos'"
+          (click)="filtroEstado = 'todos'">Todos</button>
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'activa'"
+          (click)="filtroEstado = 'activa'">Activa</button>
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'alerta'"
+          (click)="filtroEstado = 'alerta'">Alerta</button>
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'critica'"
+          (click)="filtroEstado = 'critica'">Crítica</button>
+      </div>
+      <div class="filtros-grupo">
+        <button class="filtro-btn" [class.activo]="filtroClasificacion === 'todos'"
+          (click)="filtroClasificacion = 'todos'">Todas</button>
+        <button class="filtro-btn" [class.activo]="filtroClasificacion === 'prioritaria'"
+          (click)="filtroClasificacion = 'prioritaria'">Prioritaria</button>
+        <button class="filtro-btn" [class.activo]="filtroClasificacion === 'normal'"
+          (click)="filtroClasificacion = 'normal'">Normal</button>
+        <button class="filtro-btn" [class.activo]="filtroClasificacion === 'secundaria'"
+          (click)="filtroClasificacion = 'secundaria'">Secundaria</button>
+      </div>
+    </div>
+
+    <!-- CARDS DE ZONAS -->
+    <div class="zonas-grid">
+      <div *ngFor="let z of zonasFiltradas" class="zona-card"
+        [class.zona-critica]="z.estado === 'critica'"
+        [class.zona-alerta]="z.estado === 'alerta'">
+
+        <div class="zona-card-header">
+          <div class="zona-card-title">
+            <div class="zona-color-dot"
+              [style.background]="getEstadoColor(z.estado)">
+            </div>
+            <div>
+              <h3 class="zona-nombre">{{ z.nombre }}</h3>
+              <span class="zona-sector">Sector {{ z.sector }}</span>
+            </div>
+          </div>
+          <div class="zona-badges">
+            <span class="estado-badge"
+              [style.background]="getEstadoColor(z.estado) + '22'"
+              [style.color]="getEstadoColor(z.estado)">
+              {{ getEstadoLabel(z.estado) }}
+            </span>
+            <span class="clasif-badge"
+              [style.background]="getClasificacionColor(z.clasificacion) + '18'"
+              [style.color]="getClasificacionColor(z.clasificacion)">
+              {{ getClasificacionLabel(z.clasificacion) }}
+            </span>
+          </div>
+        </div>
+
+        <p class="zona-desc">{{ z.descripcion }}</p>
+
+        <!-- NIVEL PROMEDIO -->
+        <div class="zona-nivel">
+          <div class="zona-nivel-header">
+            <span class="zona-nivel-label">Nivel promedio de agua</span>
+            <span class="zona-nivel-val"
+              [style.color]="getNivelColor(z.nivelPromedio)">
+              {{ z.nivelPromedio }}%
+            </span>
+          </div>
+          <div class="nivel-barra">
+            <div class="nivel-fill"
+              [style.width.%]="z.nivelPromedio"
+              [style.background]="getNivelColor(z.nivelPromedio)">
+            </div>
+          </div>
+        </div>
+
+        <!-- STATS -->
+        <div class="zona-stats">
+          <div class="zona-stat">
+            <span class="zona-stat-val">{{ z.domiciliosActivos }}/{{ z.totalDomicilios }}</span>
+            <span class="zona-stat-label">Domicilios activos</span>
+          </div>
+          <div class="zona-stat">
+            <span class="zona-stat-val" [style.color]="z.cobertura >= 80 ? '#27ae60' : z.cobertura >= 60 ? '#f39c12' : '#e74c3c'">
+              {{ z.cobertura }}%
+            </span>
+            <span class="zona-stat-label">Cobertura</span>
+          </div>
+          <div class="zona-stat">
+            <span class="zona-stat-val">{{ z.consumoMensual }} m³</span>
+            <span class="zona-stat-label">Consumo mensual</span>
+          </div>
+          <div class="zona-stat">
+            <span class="zona-stat-val">{{ z.poblacion | number }}</span>
+            <span class="zona-stat-label">Población</span>
+          </div>
+        </div>
+
+        <!-- TANQUES -->
+        <div class="zona-tanques">
+          <span class="zona-tanques-label">Tanques asignados:</span>
+          <span *ngFor="let t of z.tanquesAsignados" class="tanque-tag">{{ t }}</span>
+        </div>
+
+        <!-- ACCIONES -->
+        <div class="zona-acciones">
+          <button class="btn-ver" (click)="verDetalle(z)">
+            Ver detalle
+          </button>
+          <div class="zona-btns">
+            <button class="btn-accion btn-editar" (click)="abrirFormulario(z)"
+              title="Editar">
+              <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+                <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"
+                  stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"
+                  stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button class="btn-accion btn-eliminar" (click)="confirmarEliminar(z)"
+              title="Eliminar">
+              <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+                <polyline points="3,6 5,6 21,6" stroke="#e74c3c" stroke-width="1.5"
+                  stroke-linecap="round"/>
+                <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
+                  stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+                <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"
+                  stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONSUMO HISTÓRICO -->
+    <div class="consumo-panel">
+      <div class="panel-header">
+        <span class="panel-titulo">Consumo Histórico por Zona</span>
+        <span class="panel-sub">Últimos 6 meses — m³ — Ley 300 Bolivia</span>
+      </div>
+      <div class="consumo-grafico">
+        <div *ngFor="let c of consumoHistorico" class="consumo-zona-row">
+          <span class="consumo-zona-nombre">{{ c.zona }}</span>
+          <div class="consumo-barras">
+            <div *ngFor="let mes of [0,1,2,3,4,5]" class="consumo-barra-col">
+              <div class="consumo-barra-wrap">
+                <div class="consumo-barra-fill"
+                  [style.height.%]="getBarraAltura(c, mes)"
+                  [style.background]="getEstadoColor(
+                    zonas.find(z => z.nombre === c.zona)?.estado || 'activa'
+                  )">
+                </div>
+              </div>
+              <span class="consumo-mes">{{ meses[mes] }}</span>
+            </div>
+          </div>
+          <span class="consumo-total-val">
+            {{ c.enero + c.febrero + c.marzo + c.abril + c.mayo + c.junio | number }} m³
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA DETALLE -->
+  <div *ngIf="vistaActual === 'detalle' && zonaDetalle">
+    <div class="detalle-header">
+      <button class="btn-volver" (click)="cancelar()">← Volver</button>
+      <button class="btn-editar-detalle" (click)="abrirFormulario(zonaDetalle)">
+        Editar zona
+      </button>
+    </div>
+
+    <div class="detalle-grid">
+      <div class="detalle-main">
+        <div class="detalle-card">
+          <div class="detalle-zona-header">
+            <div class="detalle-zona-dot"
+              [style.background]="getEstadoColor(zonaDetalle.estado)">
+            </div>
+            <div>
+              <h2 class="detalle-zona-nombre">{{ zonaDetalle.nombre }}</h2>
+              <p class="detalle-zona-desc">{{ zonaDetalle.descripcion }}</p>
+            </div>
+            <div class="detalle-badges">
+              <span class="estado-badge"
+                [style.background]="getEstadoColor(zonaDetalle.estado) + '22'"
+                [style.color]="getEstadoColor(zonaDetalle.estado)">
+                {{ getEstadoLabel(zonaDetalle.estado) }}
+              </span>
+              <span class="clasif-badge"
+                [style.background]="getClasificacionColor(zonaDetalle.clasificacion) + '18'"
+                [style.color]="getClasificacionColor(zonaDetalle.clasificacion)">
+                {{ getClasificacionLabel(zonaDetalle.clasificacion) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="detalle-stats-grid">
+            <div class="detalle-stat-card">
+              <span class="detalle-stat-val"
+                [style.color]="getNivelColor(zonaDetalle.nivelPromedio)">
+                {{ zonaDetalle.nivelPromedio }}%
+              </span>
+              <span class="detalle-stat-label">Nivel promedio</span>
+              <div class="nivel-barra" style="margin-top:8px">
+                <div class="nivel-fill"
+                  [style.width.%]="zonaDetalle.nivelPromedio"
+                  [style.background]="getNivelColor(zonaDetalle.nivelPromedio)">
+                </div>
+              </div>
+            </div>
+            <div class="detalle-stat-card">
+              <span class="detalle-stat-val">{{ zonaDetalle.cobertura }}%</span>
+              <span class="detalle-stat-label">Cobertura de red</span>
+            </div>
+            <div class="detalle-stat-card">
+              <span class="detalle-stat-val">
+                {{ zonaDetalle.domiciliosActivos }}/{{ zonaDetalle.totalDomicilios }}
+              </span>
+              <span class="detalle-stat-label">Domicilios activos</span>
+            </div>
+            <div class="detalle-stat-card">
+              <span class="detalle-stat-val">{{ zonaDetalle.poblacion | number }}</span>
+              <span class="detalle-stat-label">Población</span>
+            </div>
+            <div class="detalle-stat-card">
+              <span class="detalle-stat-val">{{ zonaDetalle.consumoMensual }} m³</span>
+              <span class="detalle-stat-label">Consumo mensual</span>
+            </div>
+            <div class="detalle-stat-card">
+              <span class="detalle-stat-val">{{ zonaDetalle.tanquesAsignados.length }}</span>
+              <span class="detalle-stat-label">Tanques asignados</span>
+            </div>
+          </div>
+
+          <div class="detalle-tanques">
+            <span class="detalle-tanques-label">Tanques asignados:</span>
+            <div class="detalle-tanques-lista">
+              <span *ngFor="let t of zonaDetalle.tanquesAsignados" class="tanque-tag">
+                {{ t }}
+              </span>
+            </div>
+          </div>
+
+          <div class="detalle-coords">
+            <svg viewBox="0 0 24 24" fill="none" width="13" height="13">
+              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"
+                stroke="#4a7fa8" stroke-width="1.5"/>
+            </svg>
+            Coordenadas: {{ zonaDetalle.coordenadas.lat }},
+            {{ zonaDetalle.coordenadas.lng }}
+          </div>
+        </div>
+
+        <!-- CONSUMO DETALLE -->
+        <div class="detalle-consumo-card" *ngIf="getConsumoZona(zonaDetalle.nombre) as consumo">
+          <div class="panel-header">
+            <span class="panel-titulo">Consumo Histórico — {{ zonaDetalle.nombre }}</span>
+            <span class="panel-sub">Últimos 6 meses — m³</span>
+          </div>
+          <div class="consumo-barras-detalle">
+            <div *ngFor="let mes of [0,1,2,3,4,5]" class="barra-detalle-col">
+              <span class="barra-detalle-val">
+                {{ getConsumoMes(consumo, mes) }}
+              </span>
+              <div class="barra-detalle-wrap">
+                <div class="barra-detalle-fill"
+                  [style.height.%]="getBarraAltura(consumo, mes)"
+                  [style.background]="getEstadoColor(zonaDetalle.estado)">
+                </div>
+              </div>
+              <span class="barra-detalle-mes">{{ meses[mes] }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA FORMULARIO -->
+  <div *ngIf="vistaActual === 'formulario'" class="formulario-wrap">
+    <div class="form-header">
+      <h2 class="form-titulo">
+        {{ modoEdicion ? 'Editar Zona' : 'Nueva Zona' }}
+      </h2>
+      <p class="form-sub">
+        {{ modoEdicion ? 'Modifica los datos de la zona' :
+          'Registra una nueva zona de distribución hídrica' }}
+      </p>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-grupo">
+        <label class="form-label">Nombre de la zona *</label>
+        <input type="text" class="form-input"
+          placeholder="Ej: Zona Norte"
+          [(ngModel)]="formulario.nombre"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Sector *</label>
+        <input type="text" class="form-input"
+          placeholder="Ej: Norte"
+          [(ngModel)]="formulario.sector"/>
+      </div>
+      <div class="form-grupo form-grupo-full">
+        <label class="form-label">Descripción</label>
+        <input type="text" class="form-input"
+          placeholder="Descripción de la zona"
+          [(ngModel)]="formulario.descripcion"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Estado</label>
+        <select class="form-input form-select" [(ngModel)]="formulario.estado">
+          <option value="activa">Activa</option>
+          <option value="alerta">Alerta</option>
+          <option value="critica">Crítica</option>
+        </select>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Clasificación</label>
+        <select class="form-input form-select"
+          [(ngModel)]="formulario.clasificacion">
+          <option value="prioritaria">Prioritaria</option>
+          <option value="normal">Normal</option>
+          <option value="secundaria">Secundaria</option>
+        </select>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Total domicilios</label>
+        <input type="number" class="form-input" placeholder="0"
+          [(ngModel)]="formulario.totalDomicilios"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Domicilios activos</label>
+        <input type="number" class="form-input" placeholder="0"
+          [(ngModel)]="formulario.domiciliosActivos"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Población</label>
+        <input type="number" class="form-input" placeholder="0"
+          [(ngModel)]="formulario.poblacion"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Cobertura (%)</label>
+        <input type="number" class="form-input"
+          placeholder="0 - 100" min="0" max="100"
+          [(ngModel)]="formulario.cobertura"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">
+          Nivel promedio (%)
+          <!-- TODO: valor automático desde sensores Arduino -->
+        </label>
+        <input type="number" class="form-input"
+          placeholder="0 - 100" min="0" max="100"
+          [(ngModel)]="formulario.nivelPromedio"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Consumo mensual (m³)</label>
+        <input type="number" class="form-input" placeholder="0"
+          [(ngModel)]="formulario.consumoMensual"/>
+      </div>
+    </div>
+
+    <div class="form-acciones">
+      <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+      <button class="btn-guardar" (click)="guardarZona()">
+        <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+          <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"
+            stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M17 21v-8H7v8M7 3v5h8"
+            stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        {{ modoEdicion ? 'Guardar cambios' : 'Crear zona' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL ELIMINAR -->
+  <div class="modal-overlay" *ngIf="mostrarModalEliminar" (click)="cancelar()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-icono">
+        <svg viewBox="0 0 24 24" fill="none" width="32" height="32">
+          <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+          <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5"
+            stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h3 class="modal-titulo">¿Eliminar zona?</h3>
+      <p class="modal-desc">
+        Estás a punto de eliminar
+        <strong>{{ zonaAEliminar?.nombre }}</strong>.
+        Esta acción no se puede deshacer.
+      </p>
+      <div class="modal-acciones">
+        <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+        <button class="btn-eliminar-confirm" (click)="eliminarZona()">
+          Sí, eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,737 @@
+.iot-page {
+  padding: 28px 32px;
+  min-height: 100vh;
+  background: #0d1f35;
+  color: #e8f4fd;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.page-titulo {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  color: #e8f4fd;
+  margin: 0 0 4px;
+}
+
+.page-sub { font-size: 12px; color: #4a7fa8; margin: 0; }
+
+.header-badges { display: flex; gap: 10px; align-items: center; }
+
+.live-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(39,174,96,0.1);
+  border: 0.5px solid rgba(39,174,96,0.3);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  color: #27ae60;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #27ae60;
+  animation: blink 1.5s infinite;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+.version-badge {
+  background: rgba(155,89,182,0.1);
+  border: 0.5px solid rgba(155,89,182,0.3);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  color: #9b59b6;
+}
+
+/* RESUMEN */
+.resumen-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.resumen-card {
+  background: #112236;
+  border-radius: 12px;
+  border: 0.5px solid rgba(255,255,255,0.06);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.resumen-card:hover { border-color: rgba(30,144,214,0.3); }
+
+.resumen-card.resumen-activo {
+  border-color: #1e90d6;
+  background: rgba(30,144,214,0.06);
+}
+
+.resumen-icono {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.resumen-valor {
+  display: block;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #e8f4fd;
+  line-height: 1;
+}
+
+.resumen-label { display: block; font-size: 11px; color: #4a7fa8; }
+
+/* TABS */
+.tabs-bar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  border-bottom: 0.5px solid rgba(255,255,255,0.06);
+}
+
+.tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #4a7fa8;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: all 0.15s;
+  margin-bottom: -0.5px;
+}
+
+.tab-btn:hover { color: #94b5cc; }
+.tab-btn.activo { color: #1e90d6; border-bottom-color: #1e90d6; }
+
+.tab-count {
+  background: #1e90d6;
+  color: #fff;
+  border-radius: 10px;
+  padding: 1px 7px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* FILTROS */
+.filtros-bar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.busqueda-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #112236;
+  border: 0.5px solid rgba(30,144,214,0.2);
+  border-radius: 10px;
+  padding: 8px 14px;
+  flex: 1;
+  min-width: 200px;
+}
+
+.busqueda-input {
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: #e8f4fd;
+  font-family: 'DM Sans', sans-serif;
+  width: 100%;
+}
+
+.busqueda-input::placeholder { color: #2a5a7a; }
+
+.filtros-grupo { display: flex; gap: 6px; }
+
+.filtro-btn {
+  background: #112236;
+  border: 0.5px solid rgba(255,255,255,0.06);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 11px;
+  color: #4a7fa8;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.filtro-btn.activo {
+  background: rgba(30,144,214,0.15);
+  border-color: #1e90d6;
+  color: #1e90d6;
+}
+
+/* DISPOSITIVOS GRID */
+.dispositivos-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.dispositivo-card {
+  background: #112236;
+  border-radius: 12px;
+  border: 0.5px solid rgba(255,255,255,0.06);
+  overflow: hidden;
+  transition: transform 0.15s;
+}
+
+.dispositivo-card:hover { transform: translateY(-2px); }
+.dispositivo-offline { opacity: 0.7; }
+.dispositivo-error { border-color: rgba(231,76,60,0.2); }
+
+.dispositivo-estado-bar {
+  height: 3px;
+  width: 100%;
+}
+
+.dispositivo-body { padding: 16px; }
+
+.dispositivo-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.dispositivo-icono {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dispositivo-title { flex: 1; min-width: 0; }
+
+.dispositivo-nombre {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #c8e4f5;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dispositivo-tipo-badge {
+  font-size: 9px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.dispositivo-estado-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.estado-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  animation: blink 1.5s infinite;
+}
+
+.dispositivo-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 10px;
+  background: rgba(0,0,0,0.15);
+  border-radius: 8px;
+}
+
+.info-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.info-key { font-size: 10px; color: #2a5a7a; }
+
+.info-val {
+  font-size: 11px;
+  color: #4a7fa8;
+  text-align: right;
+}
+
+.info-mono {
+  font-family: monospace;
+  font-size: 11px;
+  color: #1e90d6;
+}
+
+.dispositivo-metricas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.metrica { }
+
+.metrica-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.metrica-label { font-size: 10px; color: #2a5a7a; }
+
+.metrica-val {
+  font-size: 11px;
+  font-weight: 600;
+  color: #4a7fa8;
+}
+
+.metrica-barra {
+  height: 4px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.metrica-fill {
+  height: 100%;
+  border-radius: 10px;
+  transition: width 0.5s ease;
+}
+
+.dispositivo-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 0.5px solid rgba(255,255,255,0.04);
+}
+
+.lecturas-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #4a7fa8;
+}
+
+.lecturas-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.btn-reiniciar {
+  background: rgba(243,156,18,0.12);
+  border: 0.5px solid rgba(243,156,18,0.3);
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f39c12;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: background 0.15s;
+}
+
+.btn-reiniciar:hover { background: rgba(243,156,18,0.22); }
+
+/* MQTT */
+.mqtt-nota {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #4a7fa8;
+  background: rgba(30,144,214,0.06);
+  border: 0.5px solid rgba(30,144,214,0.15);
+  border-radius: 8px;
+  padding: 8px 14px;
+  margin-bottom: 16px;
+}
+
+.mqtt-config-card {
+  background: #112236;
+  border-radius: 12px;
+  border: 0.5px solid rgba(255,255,255,0.06);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.mqtt-config-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.mqtt-config-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #94b5cc;
+}
+
+.mqtt-status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.mqtt-estado-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 10px;
+}
+
+.mqtt-config-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.mqtt-config-item {
+  background: rgba(0,0,0,0.2);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.config-label {
+  display: block;
+  font-size: 10px;
+  color: #2a5a7a;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+}
+
+.config-val {
+  display: block;
+  font-size: 13px;
+  color: #94b5cc;
+  font-weight: 500;
+}
+
+.config-mono { font-family: monospace; color: #1e90d6; }
+
+.seccion-titulo {
+  font-size: 13px;
+  font-weight: 600;
+  color: #94b5cc;
+  margin-bottom: 14px;
+}
+
+.topicos-section {
+  background: #112236;
+  border-radius: 12px;
+  border: 0.5px solid rgba(255,255,255,0.06);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.topicos-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.topico-card {
+  background: rgba(0,0,0,0.2);
+  border-radius: 8px;
+  padding: 14px;
+  border-left: 3px solid #1e90d6;
+}
+
+.topico-path {
+  font-family: monospace;
+  font-size: 13px;
+  color: #1e90d6;
+  margin-bottom: 6px;
+}
+
+.topico-desc {
+  font-size: 12px;
+  color: #4a7fa8;
+  margin: 0 0 8px;
+}
+
+.topico-ejemplo { }
+
+.ejemplo-label {
+  font-size: 10px;
+  color: #2a5a7a;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.ejemplo-code {
+  font-family: monospace;
+  font-size: 11px;
+  color: #27ae60;
+  background: rgba(39,174,96,0.06);
+  padding: 6px 10px;
+  border-radius: 6px;
+  display: block;
+  word-break: break-all;
+}
+
+/* FLUJO */
+.flujo-card {
+  background: #112236;
+  border-radius: 12px;
+  border: 0.5px solid rgba(255,255,255,0.06);
+  padding: 20px;
+}
+
+.flujo-steps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.flujo-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 100px;
+}
+
+.flujo-icono {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flujo-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #94b5cc;
+  text-align: center;
+}
+
+.flujo-desc {
+  font-size: 10px;
+  color: #2a5a7a;
+  text-align: center;
+}
+
+.flujo-arrow {
+  font-size: 20px;
+  color: #2a5a7a;
+  flex-shrink: 0;
+}
+
+/* TABLA LOGS */
+.tabla-wrap {
+  background: #112236;
+  border-radius: 12px;
+  border: 0.5px solid rgba(255,255,255,0.06);
+  overflow: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 600px;
+}
+
+.tabla thead tr {
+  background: rgba(0,0,0,0.2);
+  border-bottom: 0.5px solid rgba(255,255,255,0.06);
+}
+
+.tabla th {
+  padding: 12px 16px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #2a5a7a;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabla td {
+  padding: 12px 16px;
+  border-bottom: 0.5px solid rgba(255,255,255,0.04);
+  vertical-align: middle;
+}
+
+.tabla tbody tr:hover { background: rgba(30,144,214,0.04); }
+.tabla tbody tr:last-child td { border-bottom: none; }
+
+.log-tipo-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  letter-spacing: 0.5px;
+}
+
+.cell-dispositivo {
+  font-size: 12px;
+  color: #4a7fa8;
+  white-space: nowrap;
+}
+
+.cell-mensaje {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.cell-fecha {
+  font-size: 11px;
+  color: #4a7fa8;
+  white-space: nowrap;
+}
+
+.cell-hora {
+  font-family: monospace;
+  font-size: 12px;
+  color: #2a5a7a;
+  white-space: nowrap;
+}
+
+/* ARDUINO */
+.arduino-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11px;
+  color: #f39c12;
+  background: rgba(243,156,18,0.06);
+  border: 0.5px solid rgba(243,156,18,0.2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.arduino-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.arduino-card {
+  background: #112236;
+  border-radius: 12px;
+  border: 0.5px solid rgba(255,255,255,0.06);
+  padding: 20px;
+}
+
+.arduino-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #94b5cc;
+}
+
+.componentes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.componente-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: rgba(0,0,0,0.2);
+  border-radius: 8px;
+}
+
+.componente-nombre {
+  font-size: 12px;
+  color: #94b5cc;
+}
+
+.componente-cant {
+  font-size: 11px;
+  color: #1e90d6;
+  font-weight: 500;
+}
+
+.codigo-block {
+  background: rgba(0,0,0,0.3);
+  border-radius: 8px;
+  padding: 14px;
+  overflow-x: auto;
+  border: 0.5px solid rgba(255,255,255,0.04);
+}
+
+.codigo {
+  font-family: monospace;
+  font-size: 11px;
+  color: #27ae60;
+  margin: 0;
+  white-space: pre;
+  line-height: 1.6;
+}

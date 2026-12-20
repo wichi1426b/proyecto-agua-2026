@@ -1,0 +1,437 @@
+<div class="domicilios-page">
+
+  <!-- HEADER -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-titulo">Gestión de Domicilios</h1>
+      <p class="page-sub">Registro, seguimiento e instalación de dispositivos</p>
+    </div>
+    <div class="header-acciones">
+      <div class="vista-tabs">
+        <button class="vista-tab" [class.activo]="vistaActual === 'lista'"
+          (click)="cambiarVista('lista')">
+          <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+            <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          Lista
+        </button>
+        <button class="vista-tab" [class.activo]="vistaActual === 'mapa'"
+          (click)="cambiarVista('mapa')">
+          <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+            <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"
+              stroke="currentColor" stroke-width="1.5"/>
+          </svg>
+          Mapa
+        </button>
+      </div>
+      <button class="btn-nuevo" (click)="abrirFormulario()"
+        *ngIf="vistaActual === 'lista' || vistaActual === 'mapa'">
+        <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
+          <path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        Nuevo Domicilio
+      </button>
+    </div>
+  </div>
+
+  <!-- TARJETAS RESUMEN -->
+  <div class="resumen-grid" *ngIf="vistaActual === 'lista' || vistaActual === 'mapa'">
+    <div class="resumen-card" (click)="filtroEstado = 'activo'"
+      [class.resumen-activo]="filtroEstado === 'activo'">
+      <div class="resumen-dot" style="background:#27ae60"></div>
+      <div class="resumen-info">
+        <span class="resumen-valor">{{ totalActivos }}</span>
+        <span class="resumen-label">Activos</span>
+      </div>
+    </div>
+    <div class="resumen-card" (click)="filtroEstado = 'instalado'"
+      [class.resumen-activo]="filtroEstado === 'instalado'">
+      <div class="resumen-dot" style="background:#1e90d6"></div>
+      <div class="resumen-info">
+        <span class="resumen-valor">{{ totalInstalados }}</span>
+        <span class="resumen-label">Instalados</span>
+      </div>
+    </div>
+    <div class="resumen-card" (click)="filtroEstado = 'pendiente'"
+      [class.resumen-activo]="filtroEstado === 'pendiente'">
+      <div class="resumen-dot" style="background:#f39c12"></div>
+      <div class="resumen-info">
+        <span class="resumen-valor">{{ totalPendientes }}</span>
+        <span class="resumen-label">Pendientes</span>
+      </div>
+    </div>
+    <div class="resumen-card" (click)="filtroEstado = 'inactivo'"
+      [class.resumen-activo]="filtroEstado === 'inactivo'">
+      <div class="resumen-dot" style="background:#7f8c8d"></div>
+      <div class="resumen-info">
+        <span class="resumen-valor">{{ totalInactivos }}</span>
+        <span class="resumen-label">Inactivos</span>
+      </div>
+    </div>
+    <div class="resumen-card resumen-total" (click)="filtroEstado = 'todos'"
+      [class.resumen-activo]="filtroEstado === 'todos'">
+      <div class="resumen-info">
+        <span class="resumen-valor">{{ domicilios.length }}</span>
+        <span class="resumen-label">Total</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA LISTA -->
+  <div *ngIf="vistaActual === 'lista'">
+    <div class="filtros-bar">
+      <div class="busqueda-wrap">
+        <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+          <circle cx="11" cy="11" r="8" stroke="#4a7fa8" stroke-width="1.5"/>
+          <path d="M21 21l-4.35-4.35" stroke="#4a7fa8" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input class="busqueda-input" type="text"
+          placeholder="Buscar por nombre, CI, dirección..."
+          [(ngModel)]="busqueda"/>
+      </div>
+      <select class="filtro-select" [(ngModel)]="filtroZona">
+        <option value="todos">Todas las zonas</option>
+        <option *ngFor="let z of zonas" [value]="z">{{ z }}</option>
+      </select>
+    </div>
+
+    <div class="tabla-wrap">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Titular</th>
+            <th>CI</th>
+            <th>Zona</th>
+            <th>Dirección</th>
+            <th>Estado</th>
+            <th>Tanque asignado</th>
+            <th>Nivel</th>
+            <th>Registro</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let d of domiciliosFiltrados">
+            <td>
+              <div class="titular-cell">
+                <div class="titular-avatar"
+                  [style.background]="getEstadoColor(d.estado) + '22'"
+                  [style.color]="getEstadoColor(d.estado)">
+                  {{ d.nombre.charAt(0) }}{{ d.apellido.charAt(0) }}
+                </div>
+                <div>
+                  <span class="cell-nombre">{{ d.nombre }} {{ d.apellido }}</span>
+                  <span class="cell-email">{{ d.email }}</span>
+                </div>
+              </div>
+            </td>
+            <td><span class="cell-ci">{{ d.ci }}</span></td>
+            <td><span class="cell-zona">{{ d.zona }}</span></td>
+            <td><span class="cell-dir">{{ d.direccion }}</span></td>
+            <td>
+              <span class="estado-badge"
+                [style.background]="getEstadoColor(d.estado) + '22'"
+                [style.color]="getEstadoColor(d.estado)">
+                {{ getEstadoLabel(d.estado) }}
+              </span>
+            </td>
+            <td>
+              <span class="cell-tanque">
+                {{ d.tanqueAsignado || '—' }}
+              </span>
+            </td>
+            <td>
+              <div *ngIf="d.nivelActual !== undefined" class="nivel-cell">
+                <div class="nivel-barra">
+                  <div class="nivel-fill"
+                    [style.width.%]="d.nivelActual"
+                    [style.background]="d.nivelActual >= 50 ? '#27ae60' : d.nivelActual >= 25 ? '#f39c12' : '#e74c3c'">
+                  </div>
+                </div>
+                <span class="nivel-pct"
+                  [style.color]="d.nivelActual >= 50 ? '#27ae60' : d.nivelActual >= 25 ? '#f39c12' : '#e74c3c'">
+                  {{ d.nivelActual }}%
+                </span>
+              </div>
+              <span *ngIf="d.nivelActual === undefined" class="cell-sin-dato">—</span>
+            </td>
+            <td><span class="cell-fecha">{{ d.fechaRegistro }}</span></td>
+            <td>
+              <div class="acciones-cell">
+                <button class="btn-accion btn-ver" (click)="verDetalle(d)" title="Ver detalle">
+                  <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                      stroke="#27ae60" stroke-width="1.5"/>
+                    <circle cx="12" cy="12" r="3" stroke="#27ae60" stroke-width="1.5"/>
+                  </svg>
+                </button>
+                <button class="btn-accion btn-editar" (click)="abrirFormulario(d)" title="Editar">
+                  <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+                    <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"
+                      stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"
+                      stroke="#1e90d6" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+                <button class="btn-accion btn-eliminar" (click)="confirmarEliminar(d)"
+                  title="Eliminar">
+                  <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
+                    <polyline points="3,6 5,6 21,6" stroke="#e74c3c" stroke-width="1.5"
+                      stroke-linecap="round"/>
+                    <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"
+                      stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M9 6V4a1 1 0 011-1h4a1 1 0 011 1v2"
+                      stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div *ngIf="domiciliosFiltrados.length === 0" class="tabla-vacia">
+        <svg viewBox="0 0 24 24" fill="none" width="40" height="40">
+          <path d="M3 12L12 4l9 8" stroke="#2a5a7a" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9"
+            stroke="#2a5a7a" stroke-width="1.5"/>
+        </svg>
+        <p>No se encontraron domicilios</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA MAPA -->
+  <div *ngIf="vistaActual === 'mapa'" class="mapa-wrap">
+    <div class="mapa-leyenda">
+      <div class="leyenda-item">
+        <div class="leyenda-dot" style="background:#27ae60"></div>
+        <span>Activo</span>
+      </div>
+      <div class="leyenda-item">
+        <div class="leyenda-dot" style="background:#1e90d6"></div>
+        <span>Instalado</span>
+      </div>
+      <div class="leyenda-item">
+        <div class="leyenda-dot" style="background:#f39c12"></div>
+        <span>Pendiente</span>
+      </div>
+      <div class="leyenda-item">
+        <div class="leyenda-dot" style="background:#7f8c8d"></div>
+        <span>Inactivo</span>
+      </div>
+    </div>
+    <div id="mapa-domicilios" class="mapa-leaflet"></div>
+  </div>
+
+  <!-- VISTA DETALLE -->
+  <div *ngIf="vistaActual === 'detalle' && domicilioDetalle" class="detalle-wrap">
+    <div class="detalle-header">
+      <button class="btn-volver" (click)="cancelar()">
+        ← Volver a la lista
+      </button>
+    </div>
+    <div class="detalle-grid">
+      <div class="detalle-card">
+        <div class="detalle-avatar"
+          [style.background]="getEstadoColor(domicilioDetalle.estado) + '22'"
+          [style.color]="getEstadoColor(domicilioDetalle.estado)">
+          {{ domicilioDetalle.nombre.charAt(0) }}{{ domicilioDetalle.apellido.charAt(0) }}
+        </div>
+        <h2 class="detalle-nombre">
+          {{ domicilioDetalle.nombre }} {{ domicilioDetalle.apellido }}
+        </h2>
+        <span class="estado-badge"
+          [style.background]="getEstadoColor(domicilioDetalle.estado) + '22'"
+          [style.color]="getEstadoColor(domicilioDetalle.estado)">
+          {{ getEstadoLabel(domicilioDetalle.estado) }}
+        </span>
+
+        <div class="detalle-filas">
+          <div class="detalle-fila">
+            <span class="detalle-key">Carnet de Identidad</span>
+            <span class="detalle-val">{{ domicilioDetalle.ci }}</span>
+          </div>
+          <div class="detalle-fila">
+            <span class="detalle-key">Teléfono</span>
+            <span class="detalle-val">{{ domicilioDetalle.telefono }}</span>
+          </div>
+          <div class="detalle-fila">
+            <span class="detalle-key">Correo</span>
+            <span class="detalle-val">{{ domicilioDetalle.email }}</span>
+          </div>
+          <div class="detalle-fila">
+            <span class="detalle-key">Zona</span>
+            <span class="detalle-val">{{ domicilioDetalle.zona }}</span>
+          </div>
+          <div class="detalle-fila">
+            <span class="detalle-key">Dirección</span>
+            <span class="detalle-val">{{ domicilioDetalle.direccion }}</span>
+          </div>
+          <div class="detalle-fila">
+            <span class="detalle-key">Coordenadas</span>
+            <span class="detalle-val">
+              {{ domicilioDetalle.latitud }}, {{ domicilioDetalle.longitud }}
+            </span>
+          </div>
+          <div class="detalle-fila">
+            <span class="detalle-key">Fecha de registro</span>
+            <span class="detalle-val">{{ domicilioDetalle.fechaRegistro }}</span>
+          </div>
+          <div class="detalle-fila" *ngIf="domicilioDetalle.fechaInstalacion">
+            <span class="detalle-key">Fecha de instalación</span>
+            <span class="detalle-val">{{ domicilioDetalle.fechaInstalacion }}</span>
+          </div>
+          <div class="detalle-fila" *ngIf="domicilioDetalle.tanqueAsignado">
+            <span class="detalle-key">Tanque asignado</span>
+            <span class="detalle-val">{{ domicilioDetalle.tanqueAsignado }}</span>
+          </div>
+          <div class="detalle-fila" *ngIf="domicilioDetalle.nivelActual !== undefined">
+            <span class="detalle-key">Nivel actual del tanque</span>
+            <div class="nivel-cell">
+              <div class="nivel-barra">
+                <div class="nivel-fill"
+                  [style.width.%]="domicilioDetalle.nivelActual"
+                  [style.background]="domicilioDetalle.nivelActual >= 50 ? '#27ae60' :
+                    domicilioDetalle.nivelActual >= 25 ? '#f39c12' : '#e74c3c'">
+                </div>
+              </div>
+              <span class="nivel-pct">{{ domicilioDetalle.nivelActual }}%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="detalle-acciones">
+          <button class="btn-editar-detalle"
+            (click)="abrirFormulario(domicilioDetalle)">
+            Editar domicilio
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISTA FORMULARIO -->
+  <div *ngIf="vistaActual === 'formulario'" class="formulario-wrap">
+    <div class="form-header">
+      <h2 class="form-titulo">
+        {{ modoEdicion ? 'Editar Domicilio' : 'Nuevo Domicilio' }}
+      </h2>
+      <p class="form-sub">
+        {{ modoEdicion ? 'Modifica los datos del domicilio' :
+          'Registra un nuevo domicilio en el sistema' }}
+      </p>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-grupo">
+        <label class="form-label">Nombre *</label>
+        <input type="text" class="form-input" placeholder="Juan"
+          [(ngModel)]="formulario.nombre"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Apellido *</label>
+        <input type="text" class="form-input" placeholder="Mamani"
+          [(ngModel)]="formulario.apellido"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Carnet de Identidad *</label>
+        <input type="text" class="form-input" placeholder="1234567"
+          [(ngModel)]="formulario.ci"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Teléfono</label>
+        <input type="text" class="form-input" placeholder="70000000"
+          [(ngModel)]="formulario.telefono"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Correo electrónico</label>
+        <input type="email" class="form-input" placeholder="correo@gmail.com"
+          [(ngModel)]="formulario.email"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Zona *</label>
+        <select class="form-input form-select" [(ngModel)]="formulario.zona">
+          <option value="">Seleccionar zona</option>
+          <option *ngFor="let z of zonas" [value]="z">{{ z }}</option>
+        </select>
+      </div>
+      <div class="form-grupo form-grupo-full">
+        <label class="form-label">Dirección *</label>
+        <input type="text" class="form-input"
+          placeholder="Calle, número, referencia"
+          [(ngModel)]="formulario.direccion"/>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Estado</label>
+        <select class="form-input form-select" [(ngModel)]="formulario.estado">
+          <option value="pendiente">Pendiente</option>
+          <option value="instalado">Instalado</option>
+          <option value="activo">Activo</option>
+          <option value="inactivo">Inactivo</option>
+        </select>
+      </div>
+      <div class="form-grupo">
+        <label class="form-label">Tanque asignado</label>
+        <input type="text" class="form-input"
+          placeholder="Nombre del tanque asignado"
+          [(ngModel)]="formulario.tanqueAsignado"/>
+      </div>
+      <div class="form-grupo form-grupo-full">
+        <label class="form-label">
+          Ubicación en el mapa *
+          <!-- TODO: coordenadas obtenidas del mapa Leaflet -->
+        </label>
+        <div id="mapa-formulario" class="mapa-leaflet-form"></div>
+        <div *ngIf="formulario.latitud" class="coordenadas-info">
+          <svg viewBox="0 0 24 24" fill="none" width="12" height="12">
+            <circle cx="12" cy="12" r="10" stroke="#27ae60" stroke-width="1.5"/>
+            <path d="M9 12l2 2 4-4" stroke="#27ae60" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          Ubicación: {{ formulario.latitud }}, {{ formulario.longitud }}
+        </div>
+        <div *ngIf="!formulario.latitud" class="coordenadas-hint">
+          Haz clic en el mapa para marcar la ubicación del domicilio
+        </div>
+      </div>
+    </div>
+
+    <div class="form-acciones">
+      <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+      <button class="btn-guardar" (click)="guardarDomicilio()">
+        <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
+          <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"
+            stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M17 21v-8H7v8M7 3v5h8"
+            stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        {{ modoEdicion ? 'Guardar cambios' : 'Registrar domicilio' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL ELIMINAR -->
+  <div class="modal-overlay" *ngIf="mostrarModalEliminar" (click)="cancelar()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-icono">
+        <svg viewBox="0 0 24 24" fill="none" width="32" height="32">
+          <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
+          <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h3 class="modal-titulo">¿Eliminar domicilio?</h3>
+      <p class="modal-desc">
+        Estás a punto de eliminar el domicilio de
+        <strong>{{ domicilioAEliminar?.nombre }} {{ domicilioAEliminar?.apellido }}</strong>.
+        Esta acción no se puede deshacer.
+      </p>
+      <div class="modal-acciones">
+        <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
+        <button class="btn-eliminar-confirm" (click)="eliminarDomicilio()">
+          Sí, eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
