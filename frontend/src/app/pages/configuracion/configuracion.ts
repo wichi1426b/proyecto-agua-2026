@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 
 interface ParametroSistema {
@@ -32,7 +33,18 @@ export class Configuracion implements OnInit {
   constructor(
     private apiService: ApiService,
     private cdr: ChangeDetectorRef,
-  ) {}
+  ) {
+    escucharSubRuta((sub) => {
+      const mapa: Record<string, any> = {
+        'parametros': 'general',
+        'umbrales': 'general',
+        'mqtt': 'mqtt',
+        'api': 'websocket',
+        'seguridad': 'seguridad',
+      };
+      if (mapa[sub]) this.tabActual = mapa[sub];
+    });
+  }
 
   ngOnInit(): void {
     this.cargarConfiguracion();

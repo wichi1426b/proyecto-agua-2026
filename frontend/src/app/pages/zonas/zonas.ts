@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 
 interface Zona {
@@ -65,7 +66,13 @@ export class Zonas implements OnInit {
 
   meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'];
 
-  constructor(private apiService: ApiService) {}
+  constructor(private apiService: ApiService) {
+    escucharSubRuta((sub) => {
+      const estado: Record<string, 'todos' | 'critica'> = { lista: 'todos', criticas: 'critica', consumo: 'todos' };
+      if (estado[sub]) this.filtroEstado = estado[sub];
+      this.filtroClasificacion = sub === 'priorizacion' ? 'prioritaria' : 'todos';
+    });
+  }
 
   ngOnInit(): void {
     this.cargarZonas();

@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 
 interface Tanque {
@@ -40,7 +41,14 @@ export class Tanques implements OnInit {
   tanques: Tanque[] = [];
   formulario: Partial<Tanque> = {};
 
-  constructor(private apiService: ApiService) {}
+  constructor(private apiService: ApiService) {
+    escucharSubRuta((sub) => {
+      const mapa: Record<string, 'todos' | 'principal' | 'domiciliario'> = {
+        principal: 'principal', domiciliarios: 'domiciliario', niveles: 'todos', historial: 'todos',
+      };
+      if (mapa[sub]) this.filtroTipo = mapa[sub];
+    });
+  }
 
   ngOnInit(): void {
     this.cargarTanques();

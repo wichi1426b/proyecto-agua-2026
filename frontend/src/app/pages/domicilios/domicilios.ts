@@ -2,6 +2,7 @@ import { Component, OnInit, AfterViewInit, OnDestroy, ChangeDetectorRef } from '
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
+import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 
 const iconDefault = L.icon({
@@ -68,7 +69,18 @@ export class Domicilios implements OnInit, AfterViewInit, OnDestroy {
   constructor(
     private apiService: ApiService,
     private cdr: ChangeDetectorRef,
-  ) {}
+  ) {
+    escucharSubRuta((sub) => {
+      const estado: Record<string, 'todos' | 'pendiente' | 'instalado'> = {
+        lista: 'todos', mapa: 'todos', nuevo: 'todos', solicitudes: 'pendiente', instalaciones: 'instalado',
+      };
+      if (estado[sub]) this.filtroEstado = estado[sub];
+      // Las vistas con mapa necesitan que el componente ya este dibujado
+      if (sub === 'mapa') setTimeout(() => this.cambiarVista('mapa'));
+      else if (sub === 'nuevo') setTimeout(() => this.abrirFormulario());
+      else if (sub) this.vistaActual = 'lista';
+    });
+  }
 
   ngOnInit(): void {
     this.cargarDomicilios();

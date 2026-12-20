@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 import { WebsocketService } from '../../shared/services/websocket';
 
@@ -82,7 +83,17 @@ export class Alertas implements OnInit, OnDestroy {
     private apiService: ApiService,
     private wsService: WebsocketService,
     private cdr: ChangeDetectorRef,
-  ) {}
+  ) {
+    escucharSubRuta((sub) => {
+      const mapa: Record<string, any> = {
+        'activas': 'activas',
+        'historial': 'historial',
+        'umbrales': 'umbrales',
+        'externas': 'umbrales',
+      };
+      if (mapa[sub]) this.tabActual = mapa[sub];
+    });
+  }
 
   ngOnInit(): void {
     this.cargarAlertas();

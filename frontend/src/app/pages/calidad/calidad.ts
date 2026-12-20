@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 
 interface LecturaCalidad {
@@ -135,7 +136,17 @@ export class Calidad implements OnInit {
   constructor(
     private apiService: ApiService,
     private cdr: ChangeDetectorRef,
-  ) {}
+  ) {
+    escucharSubRuta((sub) => {
+      const mapa: Record<string, any> = {
+        'ph': 'resumen',
+        'turbidez': 'resumen',
+        'historial': 'historial',
+        'normativa': 'normativa',
+      };
+      if (mapa[sub]) this.tabActual = mapa[sub];
+    });
+  }
 
   ngOnInit(): void {
     this.cargarDatos();

@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 
 interface Usuario {
@@ -42,7 +43,14 @@ export class Usuarios implements OnInit {
   usuarios: Usuario[] = [];
   formulario: Partial<Usuario> = {};
 
-  constructor(private apiService: ApiService) {}
+  constructor(private apiService: ApiService) {
+    escucharSubRuta((sub) => {
+      const mapa: Record<string, 'todos' | 'administrador' | 'operador' | 'usuario'> = {
+        lista: 'todos', admins: 'administrador', operadores: 'operador', finales: 'usuario', roles: 'todos',
+      };
+      if (mapa[sub]) this.filtroRol = mapa[sub];
+    });
+  }
 
   ngOnInit(): void {
     this.cargarUsuarios();

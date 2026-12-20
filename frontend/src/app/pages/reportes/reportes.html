@@ -309,7 +309,7 @@
               <div class="usuario-avatar"
                 [style.background]="getRolColor(a.rol) + '22'"
                 [style.color]="getRolColor(a.rol)">
-                {{ a.usuario.charAt(0).toUpperCase() }}
+                {{ (a.usuario || '?').charAt(0).toUpperCase() }}
               </div>
               <div>
                 <span class="cell-usuario">{{ a.usuario }}</span>

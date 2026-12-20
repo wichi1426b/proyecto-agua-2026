@@ -217,7 +217,7 @@
             </div>
             <div class="info-fila">
               <span class="info-key">Protocolo</span>
-              <span class="info-val">{{ d.protocolo.toUpperCase() }}</span>
+              <span class="info-val">{{ (d.protocolo || '').toUpperCase() }}</span>
             </div>
             <div class="info-fila">
               <span class="info-key">Versión firmware</span>

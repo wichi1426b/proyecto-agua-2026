@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 
 interface ReporteItem {
@@ -53,7 +54,17 @@ export class Reportes implements OnInit {
 
   auditoria: any[] = [];
 
-  constructor(private apiService: ApiService) {}
+  constructor(private apiService: ApiService) {
+    escucharSubRuta((sub) => {
+      const mapa: Record<string, any> = {
+        'calidad': 'reportes',
+        'continuidad': 'reportes',
+        'iso24510': 'indicadores',
+        'exportar': 'exportar',
+      };
+      if (mapa[sub]) this.tabActual = mapa[sub];
+    });
+  }
 
   ngOnInit(): void {
     this.cargarAuditoria();

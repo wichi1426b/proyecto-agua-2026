@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 
 interface NormaItem {
@@ -47,7 +48,19 @@ export class Normativa implements OnInit {
   constructor(
     private apiService: ApiService,
     private cdr: ChangeDetectorRef,
-  ) {}
+  ) {
+    escucharSubRuta((sub) => {
+      const codigos: Record<string, string> = {
+        iso24512: 'ISO-24512', iso24510: 'ISO-24510', iso27001: 'ISO-27001',
+        ley2066: 'LEY-2066', ley300: 'LEY-300', ds24176: 'DS-24176',
+      };
+      const norma = this.normas.find((n) => n.codigo === codigos[sub]);
+      if (norma) {
+        this.normaSeleccionada = norma;
+        this.tabActual = 'detalle';
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.cargarDatos();

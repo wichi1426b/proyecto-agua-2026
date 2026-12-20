@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 
 @Component({
@@ -41,7 +42,17 @@ export class Prediccion implements OnInit {
   constructor(
     private apiService: ApiService,
     private cdr: ChangeDetectorRef,
-  ) {}
+  ) {
+    escucharSubRuta((sub) => {
+      const mapa: Record<string, any> = {
+        'desabasto': 'desabasto',
+        'consumo': 'tendencias',
+        'riesgo': 'riesgo',
+        'comportamiento': 'comportamiento',
+      };
+      if (mapa[sub]) this.tabActual = mapa[sub];
+    });
+  }
 
   ngOnInit(): void {
     this.cargarDatos();

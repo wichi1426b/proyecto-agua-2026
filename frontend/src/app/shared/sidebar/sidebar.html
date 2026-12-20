@@ -21,7 +21,7 @@
 
   <!-- NAV -->
   <div class="sidebar-scroll">
-    <nav *ngFor="let section of navSections" class="nav-section">
+    <nav *ngFor="let section of navVisible" class="nav-section">
       <div class="section-label">{{ section.sectionLabel }}</div>
 
       <div *ngFor="let item of section.items" class="nav-item">
@@ -30,7 +30,7 @@
         <div *ngIf="item.children"
           class="nav-link"
           [class.active]="isParentActive(item)"
-          (click)="toggleMenu(item.id)">
+          (click)="onParentClick(item)">
           <div class="nav-icon">
             <ng-container [ngTemplateOutlet]="iconTpl"
               [ngTemplateOutletContext]="{icon: item.icon}">

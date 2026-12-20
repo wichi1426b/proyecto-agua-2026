@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 
 @Component({
@@ -62,7 +63,18 @@ export class Red implements OnInit {
   modoEdicionSector = false;
   sectorEditandoId: number | null = null;
 
-  constructor(private apiService: ApiService) {}
+  constructor(private apiService: ApiService) {
+    escucharSubRuta((sub) => {
+      const mapa: Record<string, any> = {
+        'estado': 'resumen',
+        'mapa': 'sectores',
+        'zonas': 'sectores',
+        'fugas': 'fugas',
+        'presion': 'sectores',
+      };
+      if (mapa[sub]) this.tabActual = mapa[sub];
+    });
+  }
 
   ngOnInit(): void {
     this.cargarDatos();

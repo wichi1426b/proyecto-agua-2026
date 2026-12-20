@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 import { WebsocketService } from '../../shared/services/websocket';
 
@@ -205,7 +206,18 @@ export class SerialService implements OnModuleInit {
     private apiService: ApiService,
     private wsService: WebsocketService,
     private cdr: ChangeDetectorRef,
-  ) {}
+  ) {
+    escucharSubRuta((sub) => {
+      const mapa: Record<string, any> = {
+        'estado': 'dispositivos',
+        'ultrasonicos': 'dispositivos',
+        'arduino': 'arduino',
+        'mqtt': 'mqtt',
+        'logs': 'logs',
+      };
+      if (mapa[sub]) this.tabActual = mapa[sub];
+    });
+  }
 
   ngOnInit(): void {
     this.cargarDispositivos();
@@ -236,6 +248,7 @@ export class SerialService implements OnModuleInit {
         this.dispositivos = dispositivos.map(d => ({
           ...d,
           tanqueId: d.tanqueId || d.id,
+          protocolo: d.protocolo || (d.tipo === 'gateway_mqtt' ? 'mqtt' : 'serial'),
           senal: d.senal || 85,
           bateria: d.bateria || 100,
           lecturas: d.lecturasPorMinuto || 4,
