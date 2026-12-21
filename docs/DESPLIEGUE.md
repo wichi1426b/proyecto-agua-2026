@@ -19,7 +19,12 @@ Necesitas cuentas en: GitHub (ya la tienes), Render, Vercel y un proveedor de My
 
 ## 1. Base de datos MySQL
 
-Opciones con plan gratuito (verifica vigencia): **Aiven for MySQL**, **TiDB Cloud (compatible MySQL)** o **Railway**.
+Recomendado: **TiDB Cloud Starter** (compatible con MySQL, gratis dentro de su cuota mensual, sin tarjeta; 5 GiB).
+Nota: Aiven retiró su plan gratuito de MySQL (su opción MySQL más barata cuesta US$ 5/mes).
+
+1. Regístrate en [tidbcloud.com](https://tidbcloud.com) y crea una instancia **Starter** compatible con **MySQL**.
+2. En *SQL Editor* ejecuta `CREATE DATABASE aquamonitor_db;`
+3. Pulsa **Connect** y genera la contraseña. El usuario lleva un prefijo (`xxxx.root`) y el puerto es `4000`.
 
 Al crearla, guarda estos datos (los pide el backend):
 
@@ -31,8 +36,8 @@ Al crearla, guarda estos datos (los pide el backend):
 | Contraseña | `DB_PASSWORD` |
 | Nombre de la base | `DB_DATABASE` |
 
-- Usa el nombre de base que te da el proveedor (por ejemplo `defaultdb`); no hace falta que se llame `aquamonitor_db`.
-- Casi todos exigen **SSL**: por eso el backend usa `DB_SSL=true`.
+- `DB_DATABASE` = `aquamonitor_db`.
+- La conexión exige **SSL/TLS**: por eso el backend usa `DB_SSL=true`.
 - Las tablas se crean solas en el primer arranque (ver paso 2).
 
 ## 2. Backend en Render
