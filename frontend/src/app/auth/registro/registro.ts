@@ -187,7 +187,6 @@ export class Registro implements AfterViewInit, OnDestroy {
     this.error = '';
 
     // El backend crea el usuario con rol 'usuario'.
-    // direccion/latitud/longitud aun no se envian: el backend todavia no los guarda en el usuario.
     const datos = {
       nombre: this.nombre,
       apellido: this.apellido,
@@ -196,6 +195,9 @@ export class Registro implements AfterViewInit, OnDestroy {
       email: this.email,
       password: this.password,
       zona: this.zona,
+      direccion: this.direccion,
+      latitud: this.latitud ?? undefined,
+      longitud: this.longitud ?? undefined,
       codigoInvitacion: this.codigoInvitacion.trim() || undefined,
     };
 

@@ -7,10 +7,11 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
 import { Usuario } from '../usuarios/entities/usuario.entity';
+import { Domicilio } from '../domicilios/entities/domicilio.entity';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Usuario]),
+    TypeOrmModule.forFeature([Usuario, Domicilio]),
     PassportModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],

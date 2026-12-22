@@ -24,6 +24,10 @@ export class Sidebar implements OnInit, OnDestroy {
 
   // Roles que pueden ver cada opcion (debe coincidir con data.roles de app.routes.ts)
   private readonly rolesPorItem: Record<string, string[]> = {
+    dashboard: ['administrador', 'operador'],
+    'mi-agua': ['usuario'],
+    'mis-tanques': ['usuario'],
+    'mi-domicilio': ['usuario'],
     alertas: ['administrador', 'operador'],
     red: ['administrador', 'operador'],
     tanques: ['administrador', 'operador'],
@@ -78,6 +82,14 @@ export class Sidebar implements OnInit, OnDestroy {
   }
 
   navSections = [
+    {
+      sectionLabel: 'Mi servicio',
+      items: [
+        { id: 'mi-agua', label: 'Mi agua', icon: 'calidad', route: '/mi-agua' },
+        { id: 'mis-tanques', label: 'Mis tanques', icon: 'tanques', route: '/mis-tanques' },
+        { id: 'mi-domicilio', label: 'Mi domicilio', icon: 'domicilios', route: '/mi-domicilio' },
+      ]
+    },
     {
       sectionLabel: 'Principal',
       items: [

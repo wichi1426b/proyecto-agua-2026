@@ -1,0 +1,33 @@
+.cliente { padding: 28px 32px; min-height: 100vh; background: #0d1f35; color: #e8f4fd; font-family: 'DM Sans', sans-serif; }
+h1 { font-family: 'Rajdhani', sans-serif; font-size: 28px; margin: 0 0 6px; }
+h2 { font-size: 16px; margin: 0 0 8px; }
+.nota { color: #7fa9cc; font-size: 13px; }
+.tarjeta { background: #112a47; border: 1px solid #1d3d61; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.veredicto { display: flex; align-items: center; gap: 16px; padding: 22px; border-radius: 14px; margin: 14px 0 20px; border: 2px solid; }
+.veredicto-icono { font-size: 34px; font-weight: 700; }
+.veredicto-titulo { font-size: 26px; font-weight: 700; }
+.consumible { border-color: #27ae60; color: #4cd984; }
+.precaucion { border-color: #f39c12; color: #ffb845; }
+.no_consumible { border-color: #e74c3c; color: #ff7b6b; }
+.sin_datos { border-color: #7f8c8d; color: #b4c3c5; }
+.estado-tanque { font-weight: 700; margin: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #1d3d61; }
+.bien { color: #4cd984; }
+.mal { color: #ff7b6b; }
+.barra { height: 10px; background: #0d1f35; border-radius: 6px; overflow: hidden; }
+.barra-nivel { height: 100%; background: #1e90d6; }
+.etiqueta { font-size: 11px; background: #1e90d6; color: #fff; border-radius: 8px; padding: 2px 8px; margin-left: 6px; }
+.mensaje { padding: 10px 14px; border-radius: 8px; border: 1px solid; font-size: 14px; }
+.mensaje a { color: inherit; font-weight: 700; }
+.error { color: #ff7b6b; border-color: #e74c3c; }
+.aviso { color: #ffb845; border-color: #f39c12; }
+.exito { color: #4cd984; border-color: #27ae60; }
+.formulario { max-width: 640px; }
+label { display: block; font-size: 13px; margin-bottom: 12px; }
+input, select { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 9px 10px; border-radius: 8px; border: 1px solid #1d3d61; background: #0d1f35; color: #e8f4fd; }
+#mapa-domicilio { height: 320px; border-radius: 10px; margin-bottom: 14px; }
+::ng-deep .pin-domicilio { width: 14px; height: 14px; border-radius: 50%; background: #e74c3c; border: 2px solid #fff; box-shadow: 0 0 6px #0008; }
+button { padding: 10px 18px; border: 0; border-radius: 8px; background: #1e90d6; color: #fff; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }

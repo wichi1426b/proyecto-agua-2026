@@ -41,8 +41,9 @@ export class DomiciliosController {
     return this.domiciliosService.findPendientes();
   }
 
+  // Los clientes usan /api/cliente/resumen, que toma su id del token
   @Get('usuario/:usuarioId')
-  @Roles(RolUsuario.ADMINISTRADOR, RolUsuario.OPERADOR, RolUsuario.USUARIO)
+  @Roles(RolUsuario.ADMINISTRADOR, RolUsuario.OPERADOR)
   findByUsuario(@Param('usuarioId', ParseIntPipe) usuarioId: number) {
     return this.domiciliosService.findByUsuario(usuarioId);
   }

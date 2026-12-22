@@ -16,6 +16,7 @@ import { RedModule } from './red/red.module';
 import { AuditoriaModule } from './auditoria/auditoria.module';
 import { ConfiguracionModule } from './configuracion/configuracion.module';
 import { SerialModule } from './serial/serial.module';
+import { ClienteModule } from './cliente/cliente.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -64,6 +65,7 @@ import { AppService } from './app.service';
     AuditoriaModule,
     ConfiguracionModule,
     SerialModule,
+    ClienteModule,
   ],
   controllers: [AppController], // expone /api/health
   providers: [AppService],

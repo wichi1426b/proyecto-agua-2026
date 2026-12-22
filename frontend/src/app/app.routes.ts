@@ -14,6 +14,7 @@ import { Prediccion } from './pages/prediccion/prediccion';
 import { Reportes } from './pages/reportes/reportes';
 import { Normativa } from './pages/normativa/normativa';
 import { Configuracion } from './pages/configuracion/configuracion';
+import { MiAgua } from './pages/mi-agua/mi-agua';
 import { authGuard } from './auth/guards/auth-guard';
 import { rolGuard } from './auth/guards/rol-guard';
 
@@ -27,7 +28,28 @@ export const routes: Routes = [
   {
     path: 'dashboard',
     component: Dashboard,
-    canActivate: [authGuard]
+    canActivate: [authGuard, rolGuard],
+    data: { roles: ['administrador', 'operador'] }
+  },
+
+  // Vista del cliente
+  {
+    path: 'mi-agua',
+    component: MiAgua,
+    canActivate: [authGuard, rolGuard],
+    data: { roles: ['usuario'], vista: 'estado' }
+  },
+  {
+    path: 'mis-tanques',
+    component: MiAgua,
+    canActivate: [authGuard, rolGuard],
+    data: { roles: ['usuario'], vista: 'tanques' }
+  },
+  {
+    path: 'mi-domicilio',
+    component: MiAgua,
+    canActivate: [authGuard, rolGuard],
+    data: { roles: ['usuario'], vista: 'domicilio' }
   },
 
   // Alertas — admin y operador

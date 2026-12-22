@@ -262,3 +262,4 @@ Relación: `usuarioId` → `usuarios.id`
 | Fecha | Cambio | Autor |
 |---|---|---|
 | 2026-12-20 | Documento inicial: 12 tablas generadas desde la base actual. | — |
+| 2026-12-21 | Vista del cliente: el registro guarda un domicilio (`domicilios.usuarioId`, dirección y coordenadas). Sin tablas ni columnas nuevas. | — |

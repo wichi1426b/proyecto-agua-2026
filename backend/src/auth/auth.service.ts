@@ -8,6 +8,7 @@ import { Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { Usuario, RolUsuario } from '../usuarios/entities/usuario.entity';
+import { Domicilio } from '../domicilios/entities/domicilio.entity';
 import { LoginDto } from './dto/login.dto';
 import { RegistroDto } from './dto/registro.dto';
 
@@ -17,6 +18,8 @@ export class AuthService {
   constructor(
     @InjectRepository(Usuario)
     private usuarioRepo: Repository<Usuario>,
+    @InjectRepository(Domicilio)
+    private domicilioRepo: Repository<Domicilio>,
     private jwtService: JwtService,
     private configService: ConfigService,
   ) {}
@@ -69,7 +72,7 @@ export class AuthService {
   }
 
   async registro(registroDto: RegistroDto) {
-    const { email, ci, password, codigoInvitacion, ...resto } = registroDto;
+    const { email, ci, password, codigoInvitacion, direccion, latitud, longitud, ...resto } = registroDto;
 
     // Control de acceso al registro (demo en linea): cerrado o con codigo de invitacion
     if (this.configService.get<string>('REGISTRO_ABIERTO') === 'false') {
@@ -106,6 +109,22 @@ export class AuthService {
     });
 
     const usuarioGuardado = await this.usuarioRepo.save(usuario);
+
+    // Guardar el domicilio declarado para la vista del cliente
+    if (direccion && usuarioGuardado.zona) {
+      await this.domicilioRepo.save(this.domicilioRepo.create({
+        usuarioId: usuarioGuardado.id,
+        nombre: usuarioGuardado.nombre,
+        apellido: usuarioGuardado.apellido,
+        ci,
+        email,
+        telefono: usuarioGuardado.telefono,
+        zona: usuarioGuardado.zona,
+        direccion,
+        latitud,
+        longitud,
+      }));
+    }
 
     // Retornar sin password
     const { password: _, ...resultado } = usuarioGuardado;

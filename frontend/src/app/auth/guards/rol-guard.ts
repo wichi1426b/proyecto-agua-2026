@@ -17,7 +17,10 @@ export const rolGuard: CanActivateFn = (route, state) => {
     return true;
   }
 
-  // No tiene el rol necesario, redirige al dashboard
-  router.navigate(['/dashboard']);
+  // No tiene el rol necesario: va a la pantalla de inicio de su rol
+  const rol = localStorage.getItem('rol');
+  const inicio = rol === 'usuario' ? '/mi-agua'
+    : rol === 'administrador' || rol === 'operador' ? '/dashboard' : '/login';
+  router.navigate([inicio]);
   return false;
 };

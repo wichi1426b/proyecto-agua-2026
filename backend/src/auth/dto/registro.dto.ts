@@ -1,6 +1,6 @@
 import {
   IsEmail, IsString, MinLength,
-  IsOptional
+  IsOptional, IsNumber, Min, Max, MaxLength
 } from 'class-validator';
 
 export class RegistroDto {
@@ -27,6 +27,21 @@ export class RegistroDto {
   @IsOptional()
   @IsString()
   zona?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  direccion?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(-90) @Max(90)
+  latitud?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(-180) @Max(180)
+  longitud?: number;
 
   // Solo se exige si el servidor define REGISTRO_CODIGO_INVITACION
   @IsOptional()

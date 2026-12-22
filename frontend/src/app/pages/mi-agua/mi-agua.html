@@ -1,0 +1,83 @@
+<div class="cliente">
+  <h1 *ngIf="vista === 'estado'">Mi agua</h1>
+  <h1 *ngIf="vista === 'tanques'">Mis tanques</h1>
+  <h1 *ngIf="vista === 'domicilio'">Mi domicilio</h1>
+
+  <p *ngIf="cargando" class="nota">Cargando...</p>
+  <p *ngIf="error" class="mensaje error">{{ error }}</p>
+
+  <ng-container *ngIf="datos">
+    <p class="nota">Hola, {{ datos.usuario.nombre }}. {{ datos.zona ? datos.zona : 'Aún no registraste tu zona.' }}</p>
+
+    <p *ngIf="!datos.domicilio && vista !== 'domicilio'" class="mensaje aviso">
+      Todavía no registraste tu domicilio.
+      <a routerLink="/mi-domicilio">Registrarlo ahora</a>
+    </p>
+
+    <!-- ESTADO DEL AGUA -->
+    <ng-container *ngIf="vista === 'estado'">
+      <div class="veredicto" [ngClass]="datos.agua.veredicto">
+        <span class="veredicto-icono">{{ icono(datos.agua.veredicto) }}</span>
+        <span class="veredicto-titulo">{{ titulo(datos.agua.veredicto) }}</span>
+      </div>
+
+      <p *ngIf="datos.agua.fuentes.length === 0" class="nota">No hay tanques registrados para tu zona.</p>
+
+      <section *ngFor="let f of datos.agua.fuentes" class="tarjeta">
+        <h2>{{ f.nombre }}</h2>
+        <p>{{ f.motivo }}</p>
+        <p *ngIf="f.fechaMedicion" class="nota">Última medición: {{ f.fechaMedicion | date:'d MMM yyyy, HH:mm' }}</p>
+        <table *ngIf="f.parametros.length">
+          <tr><th>Parámetro</th><th>Medido</th><th>Norma</th><th></th></tr>
+          <tr *ngFor="let p of f.parametros">
+            <td>{{ p.nombre }}</td>
+            <td>{{ p.valor === null ? 'No medido' : p.valor + ' ' + p.unidad }}</td>
+            <td>{{ p.rango }}</td>
+            <td [class.bien]="p.cumple === true" [class.mal]="p.cumple === false">
+              {{ p.cumple === null ? '—' : p.cumple ? 'Cumple' : 'No cumple' }}
+            </td>
+          </tr>
+        </table>
+      </section>
+    </ng-container>
+
+    <!-- TANQUES -->
+    <ng-container *ngIf="vista === 'tanques'">
+      <p *ngIf="datos.tanques.length === 0" class="nota">No hay tanques registrados para tu zona.</p>
+      <div class="rejilla">
+        <section *ngFor="let t of datos.tanques" class="tarjeta">
+          <h2>{{ t.nombre }} <span *ngIf="t.asignado" class="etiqueta">Asignado a tu casa</span></h2>
+          <p class="nota">{{ t.direccion }}</p>
+          <p *ngIf="t.distanciaKm !== null" class="nota">A {{ t.distanciaKm }} km de tu domicilio</p>
+          <div class="barra"><div class="barra-nivel" [style.width.%]="t.nivelActual"></div></div>
+          <p>Nivel: {{ t.nivelActual }} %</p>
+          <p class="estado-tanque" [ngClass]="t.agua.veredicto">{{ icono(t.agua.veredicto) }} {{ titulo(t.agua.veredicto) }}</p>
+        </section>
+      </div>
+    </ng-container>
+
+    <!-- DOMICILIO -->
+    <section *ngIf="vista === 'domicilio'" class="tarjeta formulario">
+      <label>Zona
+        <select [(ngModel)]="formulario.zona" name="zona">
+          <option value="">Selecciona tu zona</option>
+          <option *ngFor="let z of zonas" [value]="z">{{ z }}</option>
+        </select>
+      </label>
+      <label>Dirección
+        <input [(ngModel)]="formulario.direccion" name="direccion" maxlength="200" placeholder="Calle y número">
+      </label>
+      <label>Teléfono
+        <input [(ngModel)]="formulario.telefono" name="telefono" maxlength="20">
+      </label>
+      <p class="nota">Haz clic en el mapa para marcar tu casa.
+        <span *ngIf="formulario.latitud !== null">Ubicación: {{ formulario.latitud }}, {{ formulario.longitud }}</span>
+      </p>
+      <div id="mapa-domicilio"></div>
+      <p *ngIf="aviso" class="mensaje exito">{{ aviso }}</p>
+      <button type="button" (click)="guardar()" [disabled]="guardando">
+        {{ guardando ? 'Guardando...' : 'Guardar domicilio' }}
+      </button>
+    </section>
+  </ng-container>
+</div>

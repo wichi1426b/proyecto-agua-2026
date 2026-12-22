@@ -37,6 +37,15 @@ export class ApiService {
     });
   }
 
+  // CLIENTE: su domicilio, sus tanques y el estado de su agua
+  getMiResumen(): Observable<any> {
+    return this.http.get<any>(`${this.BASE_URL}/cliente/resumen`, { headers: this.getHeaders() });
+  }
+
+  guardarMiDomicilio(datos: any): Observable<any> {
+    return this.http.put<any>(`${this.BASE_URL}/cliente/domicilio`, datos, { headers: this.getHeaders() });
+  }
+
   // AUTH
   login(email: string, password: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(
