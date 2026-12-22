@@ -1,0 +1,39 @@
+<div class="cliente">
+  <h1>Notificaciones</h1>
+  <p class="nota">Te avisamos cuando el agua de tu zona deja de ser consumible o vuelve a serlo.</p>
+
+  <p *ngIf="cargando" class="nota">Cargando...</p>
+  <p *ngIf="error" class="mensaje error">{{ error }}</p>
+  <p *ngIf="aviso" class="mensaje exito">{{ aviso }}</p>
+
+  <ng-container *ngIf="datos">
+    <p *ngIf="datos.proveedor === 'simulado'" class="mensaje aviso">
+      Modo de prueba: el servidor todavía no tiene un servicio de correo configurado, así que los avisos se registran aquí pero no se envían.
+    </p>
+
+    <section class="tarjeta">
+      <h2>Correo electrónico</h2>
+      <p>Los avisos llegarán a <b>{{ datos.email }}</b>.</p>
+      <label class="interruptor">
+        <input type="checkbox" [checked]="datos.correo" [disabled]="trabajando"
+          (change)="cambiar($any($event.target).checked)">
+        Recibir avisos por correo
+      </label>
+      <button type="button" (click)="probar()" [disabled]="trabajando">Enviarme un correo de prueba</button>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Últimos avisos</h2>
+      <p *ngIf="datos.historial.length === 0" class="nota">Todavía no recibiste ningún aviso.</p>
+      <table *ngIf="datos.historial.length">
+        <tr><th>Fecha</th><th>Aviso</th><th>Tanque</th><th>Estado</th></tr>
+        <tr *ngFor="let n of datos.historial">
+          <td>{{ n.fecha | date:'d MMM, HH:mm' }}</td>
+          <td>{{ tipo(n.tipo) }}</td>
+          <td>{{ n.tanque || '—' }}</td>
+          <td [class.mal]="n.estado === 'error'">{{ estado(n.estado) }}</td>
+        </tr>
+      </table>
+    </section>
+  </ng-container>
+</div>

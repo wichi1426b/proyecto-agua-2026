@@ -26,6 +26,8 @@ CREATE DATABASE aquamonitor_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 | `fugas` | Fugas detectadas en la red |
 | `auditoria` | Bitácora de acciones de los usuarios |
 | `configuracion` | Parámetros del sistema (clave/valor) |
+| `preferencias_notificacion` | Qué canales de aviso quiere cada cliente (por ahora solo correo) |
+| `notificaciones` | Historial de avisos enviados o simulados a los clientes |
 
 ## Umbrales de calidad (DS 24176)
 
@@ -257,9 +259,59 @@ Relación: `usuarioId` → `usuarios.id`
 | fechaCreacion | `datetime(6)` | no |  | `CURRENT_TIMESTAMP(6)` |
 | fechaActualizacion | `datetime(6)` | no |  | `CURRENT_TIMESTAMP(6)` |
 
+### `preferencias_notificacion`
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `usuarioId` | int, PK | Usuario al que pertenece |
+| `correo` | boolean, por defecto `true` | Recibir avisos por correo |
+| `fechaActualizacion` | datetime | |
+
+Sin fila, se asume que el cliente sí quiere recibir correos.
+
+### `notificaciones`
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | int, PK | |
+| `usuarioId` | int, índice | Destinatario |
+| `canal` | varchar(20) | `correo` |
+| `tipo` | varchar(40) | `no_consumible`, `precaucion`, `recuperada`, `prueba` |
+| `asunto` | varchar(200) | |
+| `destino` | varchar(150) | Correo al que se envió |
+| `estado` | varchar(20) | `enviado`, `simulado` (sin servicio de correo) o `error` |
+| `detalle` | varchar(300), nulo | Motivo del error |
+| `tanque` | varchar(150), nulo | Tanque que originó el aviso |
+| `fecha` | datetime | |
+
+#### Crear estas tablas en una base con `DB_SYNCHRONIZE=false` (la web)
+
+```sql
+CREATE TABLE IF NOT EXISTS preferencias_notificacion (
+  usuarioId INT NOT NULL PRIMARY KEY,
+  correo TINYINT(1) NOT NULL DEFAULT 1,
+  fechaActualizacion DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6)
+);
+
+CREATE TABLE IF NOT EXISTS notificaciones (
+  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  usuarioId INT NOT NULL,
+  canal VARCHAR(20) NOT NULL,
+  tipo VARCHAR(40) NOT NULL,
+  asunto VARCHAR(200) NOT NULL,
+  destino VARCHAR(150) NOT NULL,
+  estado VARCHAR(20) NOT NULL,
+  detalle VARCHAR(300) NULL,
+  tanque VARCHAR(150) NULL,
+  fecha DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  INDEX IDX_notificaciones_usuario (usuarioId)
+);
+```
+
 ## Registro de cambios
 
 | Fecha | Cambio | Autor |
 |---|---|---|
 | 2026-12-20 | Documento inicial: 12 tablas generadas desde la base actual. | — |
 | 2026-12-21 | Vista del cliente: el registro guarda un domicilio (`domicilios.usuarioId`, dirección y coordenadas). Sin tablas ni columnas nuevas. | — |
+| 2026-12-22 | Fase 4 (correo): tablas nuevas `preferencias_notificacion` y `notificaciones`. No se tocó ninguna tabla existente. | — |

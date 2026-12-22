@@ -28,6 +28,7 @@ export class Sidebar implements OnInit, OnDestroy {
     'mi-agua': ['usuario'],
     'mis-tanques': ['usuario'],
     'mi-domicilio': ['usuario'],
+    'mis-notificaciones': ['usuario'],
     alertas: ['administrador', 'operador'],
     red: ['administrador', 'operador'],
     tanques: ['administrador', 'operador'],
@@ -88,6 +89,7 @@ export class Sidebar implements OnInit, OnDestroy {
         { id: 'mi-agua', label: 'Mi agua', icon: 'calidad', route: '/mi-agua' },
         { id: 'mis-tanques', label: 'Mis tanques', icon: 'tanques', route: '/mis-tanques' },
         { id: 'mi-domicilio', label: 'Mi domicilio', icon: 'domicilios', route: '/mi-domicilio' },
+        { id: 'mis-notificaciones', label: 'Notificaciones', icon: 'alertas', route: '/mis-notificaciones' },
       ]
     },
     {

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -6,6 +6,7 @@ import {
 } from './entities/calidad.entity';
 import { CrearCalidadDto } from './dto/crear-calidad.dto';
 import { AlertasService } from '../alertas/alertas.service';
+import { NotificacionesService } from '../notificaciones/notificaciones.service';
 
 // Umbrales DS 24176 Bolivia
 const DS24176 = {
@@ -24,7 +25,10 @@ export class CalidadService {
     @InjectRepository(CalidadAgua)
     private calidadRepo: Repository<CalidadAgua>,
     private alertasService: AlertasService,
+    private notificaciones: NotificacionesService,
   ) {}
+
+  private readonly logger = new Logger(CalidadService.name);
 
   async findAll(limite: number = 50): Promise<CalidadAgua[]> {
     return this.calidadRepo.find({
@@ -73,6 +77,11 @@ export class CalidadService {
   async create(dto: CrearCalidadDto): Promise<CalidadAgua> {
     const estado = this.calcularEstado(dto);
 
+    // Medicion anterior del mismo tanque, para saber si el estado del agua cambio
+    const previa = await this.calidadRepo.findOne({
+      where: { tanqueId: dto.tanqueId }, order: { id: 'DESC' },
+    });
+
     const medicion = this.calidadRepo.create({
       ...dto,
       estado,
@@ -82,6 +91,10 @@ export class CalidadService {
 
     // Verificar umbrales y generar alertas automaticas
     await this.verificarUmbralesCalidad(dto);
+
+    // Avisar por correo a los clientes afectados (no bloquea ni rompe el guardado)
+    this.notificaciones.avisarNuevaMedicion(previa, guardado)
+      .catch((e) => this.logger.error(`Aviso a clientes: ${e?.message}`));
 
     return guardado;
   }

@@ -110,6 +110,18 @@ Si tienes varias (por ejemplo, un dominio propio después), sepáralas con coma.
 - [ ] Dashboard, Zonas, Tanques y Usuarios cargan datos al primer clic.
 - [ ] El registro pide el código de invitación y rechaza uno incorrecto.
 
+## Avisos por correo (Brevo)
+
+Los clientes reciben un correo cuando el agua de su zona deja de ser consumible o vuelve a serlo. **Render gratis bloquea el envío por SMTP** (puertos 25, 465 y 587), por eso se usa la API por HTTPS de Brevo (plan gratis: 300 correos al día, sin tarjeta).
+
+1. Crea una cuenta en https://www.brevo.com y confirma tu correo.
+2. En **Senders, domains & dedicated IPs → Senders** agrega y verifica el correo que aparecerá como remitente (sirve un Gmail; no hace falta dominio propio).
+3. En **SMTP & API → API keys** genera una clave.
+4. En Render (**Environment**) agrega `BREVO_API_KEY` (la clave), `MAIL_FROM` (el remitente verificado) y `MAIL_FROM_NAME=AquaMonitor`. Para probarlo en tu PC, ponlas también en `backend/.env`.
+5. Crea las dos tablas nuevas (ver `docs/BASE_DE_DATOS.md`, sección *Crear estas tablas*).
+
+Sin esas variables el sistema funciona en **modo simulado**: registra el aviso pero no envía nada.
+
 ## Limitaciones del plan gratuito
 
 - **Render gratis se duerme** tras ~15 minutos sin tráfico; la primera visita puede tardar cerca de un minuto en despertar. Para la demo: abre la URL unos minutos antes, o crea un monitor gratuito en UptimeRobot que consulte `/api/health` cada 5 minutos.

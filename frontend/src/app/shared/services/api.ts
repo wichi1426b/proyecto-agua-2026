@@ -46,6 +46,18 @@ export class ApiService {
     return this.http.put<any>(`${this.BASE_URL}/cliente/domicilio`, datos, { headers: this.getHeaders() });
   }
 
+  getMisNotificaciones(): Observable<any> {
+    return this.http.get<any>(`${this.BASE_URL}/cliente/notificaciones`, { headers: this.getHeaders() });
+  }
+
+  guardarMisNotificaciones(correo: boolean): Observable<any> {
+    return this.http.put<any>(`${this.BASE_URL}/cliente/notificaciones`, { correo }, { headers: this.getHeaders() });
+  }
+
+  enviarNotificacionPrueba(): Observable<any> {
+    return this.http.post<any>(`${this.BASE_URL}/cliente/notificaciones/prueba`, {}, { headers: this.getHeaders() });
+  }
+
   // AUTH
   login(email: string, password: string): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(

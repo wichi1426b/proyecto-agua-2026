@@ -1,0 +1,16 @@
+.cliente { padding: 28px 32px; min-height: 100vh; background: #0d1f35; color: #e8f4fd; font-family: 'DM Sans', sans-serif; }
+h1 { font-family: 'Rajdhani', sans-serif; font-size: 28px; margin: 0 0 6px; }
+h2 { font-size: 16px; margin: 0 0 8px; }
+.nota { color: #7fa9cc; font-size: 13px; }
+.tarjeta { background: #112a47; border: 1px solid #1d3d61; border-radius: 12px; padding: 18px; margin-bottom: 16px; max-width: 760px; }
+.interruptor { display: flex; align-items: center; gap: 10px; margin: 12px 0 16px; font-size: 15px; cursor: pointer; }
+.interruptor input { width: 18px; height: 18px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid #1d3d61; }
+.mal { color: #ff7b6b; }
+.mensaje { padding: 10px 14px; border-radius: 8px; border: 1px solid; font-size: 14px; max-width: 760px; }
+.error { color: #ff7b6b; border-color: #e74c3c; }
+.aviso { color: #ffb845; border-color: #f39c12; }
+.exito { color: #4cd984; border-color: #27ae60; }
+button { padding: 10px 18px; border: 0; border-radius: 8px; background: #1e90d6; color: #fff; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: 0.6; cursor: default; }

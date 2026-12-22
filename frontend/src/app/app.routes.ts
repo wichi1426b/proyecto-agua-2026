@@ -15,6 +15,7 @@ import { Reportes } from './pages/reportes/reportes';
 import { Normativa } from './pages/normativa/normativa';
 import { Configuracion } from './pages/configuracion/configuracion';
 import { MiAgua } from './pages/mi-agua/mi-agua';
+import { MisNotificaciones } from './pages/mis-notificaciones/mis-notificaciones';
 import { authGuard } from './auth/guards/auth-guard';
 import { rolGuard } from './auth/guards/rol-guard';
 
@@ -44,6 +45,12 @@ export const routes: Routes = [
     component: MiAgua,
     canActivate: [authGuard, rolGuard],
     data: { roles: ['usuario'], vista: 'tanques' }
+  },
+  {
+    path: 'mis-notificaciones',
+    component: MisNotificaciones,
+    canActivate: [authGuard, rolGuard],
+    data: { roles: ['usuario'] }
   },
   {
     path: 'mi-domicilio',
