@@ -58,9 +58,17 @@ export class CrearZonaDto {
 
   @IsOptional()
   @IsNumber()
+  @Min(-90) @Max(90)
   latitud?: number;
 
   @IsOptional()
   @IsNumber()
+  @Min(-180) @Max(180)
   longitud?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(100, { message: 'El radio minimo es 100 metros' })
+  @Max(20000, { message: 'El radio maximo es 20000 metros' })
+  radioMetros?: number;
 }

@@ -315,3 +315,40 @@ CREATE TABLE IF NOT EXISTS notificaciones (
 | 2026-12-20 | Documento inicial: 12 tablas generadas desde la base actual. | — |
 | 2026-12-21 | Vista del cliente: el registro guarda un domicilio (`domicilios.usuarioId`, dirección y coordenadas). Sin tablas ni columnas nuevas. | — |
 | 2026-12-22 | Fase 4 (correo): tablas nuevas `preferencias_notificacion` y `notificaciones`. No se tocó ninguna tabla existente. | — |
+| 2026-12-22 | Código personal de acceso: columna nueva `usuarios.codigoAcceso` (única, opcional). En la base de la web hay que ejecutar el SQL de abajo; los usuarios existentes reciben su código al arrancar el servidor. | — |
+
+### Columna `codigoAcceso` (ejecutar en TiDB si `DB_SYNCHRONIZE=false`)
+
+```sql
+ALTER TABLE usuarios ADD COLUMN codigoAcceso VARCHAR(20) NULL;
+ALTER TABLE usuarios ADD UNIQUE INDEX UQ_usuarios_codigoAcceso (codigoAcceso);
+```
+
+### Cambios de esquema de la actualización del 2026-12-23 (ejecutar en TiDB)
+
+| Fecha | Cambio | Autor |
+|---|---|---|
+| 2026-12-23 | `usuarios.pendienteAprobacion` (cuentas que se registraron solas y esperan validación). `alertas.categoria` admite `solicitud` y `fuga` (avisos al personal). | — |
+
+```sql
+ALTER TABLE usuarios ADD COLUMN pendienteAprobacion TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE alertas MODIFY COLUMN categoria ENUM('nivel','ph','suministro','consumo','dispositivo','solicitud','fuga') NOT NULL DEFAULT 'nivel';
+```
+
+Resumen de lo que hay que ejecutar en la base de la web para esta versión (en orden):
+`codigoAcceso` (2 líneas, arriba), `pendienteAprobacion` y el `MODIFY COLUMN` de `alertas.categoria`.
+
+### Cambios de esquema de la segunda actualización del 2026-12-23 (ejecutar en TiDB)
+
+| Fecha | Cambio | Autor |
+|---|---|---|
+| 2026-12-23 | `dispositivos.esPrueba` (dispositivo que genera lecturas ficticias de demostración). `zonas.radioMetros` (radio del círculo de la zona en el mapa). | — |
+
+```sql
+ALTER TABLE dispositivos ADD COLUMN esPrueba TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE zonas ADD COLUMN radioMetros INT NOT NULL DEFAULT 800;
+ALTER TABLE dispositivos ADD COLUMN perfilPrueba VARCHAR(10) NOT NULL DEFAULT 'normal';
+ALTER TABLE domicilios MODIFY COLUMN tanqueAsignado VARCHAR(500) NULL;
+```
+
+La tabla `configuracion` recibe sola los parámetros nuevos (`email_alertas`, `alertas_sonido`) al arrancar el backend; no hace falta SQL.

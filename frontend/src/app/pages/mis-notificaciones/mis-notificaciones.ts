@@ -21,6 +21,11 @@ export class MisNotificaciones implements OnInit {
     no_consumible: 'Agua no consumible',
     precaucion: 'Consumir con precaución',
     recuperada: 'Agua consumible otra vez',
+    nivel_critico: 'Nivel crítico de tu tanque',
+    nivel_minimo: 'Nivel bajo de tu tanque',
+    nivel_recuperado: 'Nivel de tu tanque recuperado',
+    solicitud: 'Solicitud recibida',
+    aprobada: 'Solicitud validada',
     prueba: 'Correo de prueba',
   };
 

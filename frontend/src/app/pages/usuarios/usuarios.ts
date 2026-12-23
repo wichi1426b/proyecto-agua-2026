@@ -1,18 +1,22 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import {
+  validarNombrePropio, validarCI, validarTelefono, validarEmail, validarPassword
+} from '../../shared/validaciones';
 import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 
 interface Usuario {
   id: number;
+  codigoAcceso?: string | null;
   nombre: string;
   apellido: string;
   ci: string;
   telefono: string;
   email: string;
   rol: 'administrador' | 'operador' | 'usuario';
-  estado: 'activo' | 'inactivo';
+  estado: 'activo' | 'inactivo' | 'pendiente';
   fechaRegistro: string;
   ultimoAcceso: string;
   zona?: string;
@@ -29,7 +33,7 @@ export class Usuarios implements OnInit {
 
   vistaActual: 'lista' | 'formulario' = 'lista';
   filtroRol: 'todos' | 'administrador' | 'operador' | 'usuario' = 'todos';
-  filtroEstado: 'todos' | 'activo' | 'inactivo' = 'todos';
+  filtroEstado: 'todos' | 'activo' | 'inactivo' | 'pendiente' = 'todos';
   busqueda = '';
   modoEdicion = false;
   mostrarModalEliminar = false;
@@ -38,6 +42,8 @@ export class Usuarios implements OnInit {
   passwordNuevo = '';
   cargando = false;
   error = '';
+  errorLista = '';
+  exitoLista = '';
 
   zonas = ['Zona Norte', 'Zona Sur', 'Zona Centro', 'Zona Este', 'Zona Oeste'];
   usuarios: Usuario[] = [];
@@ -62,7 +68,7 @@ export class Usuarios implements OnInit {
       next: (usuarios) => {
         this.usuarios = usuarios.map(u => ({
           ...u,
-          estado: u.activo ? 'activo' : 'inactivo',
+          estado: u.pendienteAprobacion ? 'pendiente' : (u.activo ? 'activo' : 'inactivo'),
           fechaRegistro: new Date(u.fechaRegistro).toLocaleDateString('es'),
           ultimoAcceso: u.ultimoAcceso
             ? new Date(u.ultimoAcceso).toLocaleString('es')
@@ -117,10 +123,39 @@ export class Usuarios implements OnInit {
     this.vistaActual = 'formulario';
   }
 
+  /** El servidor puede devolver el mensaje como texto o como lista */
+  private mensajeError(err: any, porDefecto: string): string {
+    if (err?.status === 0) return 'No se pudo conectar con el servidor.';
+    const m = err?.error?.message;
+    return Array.isArray(m) ? m.join('. ') : (m || porDefecto);
+  }
+
+  copiarCodigo(codigo?: string | null): void {
+    if (!codigo) return;
+    navigator.clipboard?.writeText(codigo);
+    this.copiado = codigo;
+    setTimeout(() => (this.copiado = ''), 2000);
+  }
+
+  copiado = '';
+
   guardarUsuario(): void {
     if (!this.formulario.nombre || !this.formulario.apellido ||
         !this.formulario.email || !this.formulario.ci) {
       this.error = 'Completa todos los campos obligatorios';
+      return;
+    }
+
+    const f = this.formulario;
+    const invalido =
+      validarNombrePropio(f.nombre || '', 'El nombre') ||
+      validarNombrePropio(f.apellido || '', 'El apellido') ||
+      validarCI(f.ci || '') ||
+      validarTelefono(f.telefono || '') ||
+      validarEmail(f.email || '') ||
+      (!this.modoEdicion || this.passwordNuevo ? validarPassword(this.passwordNuevo) : '');
+    if (invalido) {
+      this.error = invalido;
       return;
     }
 
@@ -152,7 +187,7 @@ export class Usuarios implements OnInit {
           this.cargando = false;
         },
         error: (err) => {
-          this.error = err.error?.message || 'Error al actualizar usuario';
+          this.error = this.mensajeError(err, 'No se pudo actualizar el usuario.');
           this.cargando = false;
         }
       });
@@ -172,19 +207,32 @@ export class Usuarios implements OnInit {
           this.cargando = false;
         },
         error: (err) => {
-          this.error = err.error?.message || 'Error al crear usuario';
+          this.error = this.mensajeError(err, 'No se pudo crear el usuario.');
           this.cargando = false;
         }
       });
     }
   }
 
+  get totalPendientes(): number {
+    return this.usuarios.filter(u => u.estado === 'pendiente').length;
+  }
+
+  aprobar(usuario: Usuario): void {
+    this.errorLista = '';
+    this.apiService.aprobarUsuario(usuario.id).subscribe({
+      next: () => { usuario.estado = 'activo'; },
+      error: (err) => { this.errorLista = this.mensajeError(err, 'No se pudo aprobar la cuenta.'); }
+    });
+  }
+
   toggleEstado(usuario: Usuario): void {
+    this.errorLista = '';
     this.apiService.toggleEstadoUsuario(usuario.id).subscribe({
       next: () => {
         usuario.estado = usuario.estado === 'activo' ? 'inactivo' : 'activo';
       },
-      error: () => {}
+      error: (err) => { this.errorLista = this.mensajeError(err, 'No se pudo cambiar el estado.'); }
     });
   }
 
@@ -195,13 +243,17 @@ export class Usuarios implements OnInit {
 
   eliminarUsuario(): void {
     if (!this.usuarioAEliminar) return;
+    this.errorLista = '';
     this.apiService.eliminarUsuario(this.usuarioAEliminar.id).subscribe({
-      next: () => {
+      next: (r: any) => {
         this.cargarUsuarios();
         this.mostrarModalEliminar = false;
         this.usuarioAEliminar = null;
+        this.exitoLista = r?.mensaje || 'Usuario eliminado.';
+        setTimeout(() => (this.exitoLista = ''), 8000);
       },
-      error: () => {
+      error: (err) => {
+        this.errorLista = this.mensajeError(err, 'No se pudo eliminar el usuario.');
         this.mostrarModalEliminar = false;
       }
     });
@@ -214,6 +266,7 @@ export class Usuarios implements OnInit {
     this.mostrarModalEliminar = false;
     this.usuarioAEliminar = null;
     this.error = '';
+    this.errorLista = '';
   }
 
   getRolColor(rol: string): string {

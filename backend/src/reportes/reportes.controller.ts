@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Res, UseGuards
+  Controller, Get, Param, Query, Res, UseGuards
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ReportesService } from './reportes.service';
@@ -36,5 +36,26 @@ export class ReportesController {
   @Roles(RolUsuario.ADMINISTRADOR, RolUsuario.OPERADOR)
   generarExcelAlertas(@Res() res: Response) {
     return this.reportesService.generarExcelAlertas(res);
+  }
+
+  // Reportes por tipo (tanques, calidad, usuarios, domicilios, alertas, fugas)
+  @Get('datos/:tipo')
+  @Roles(RolUsuario.ADMINISTRADOR, RolUsuario.OPERADOR)
+  datos(@Param('tipo') tipo: string, @Query('desde') desde?: string, @Query('hasta') hasta?: string) {
+    return this.reportesService.datosReporte(tipo, desde, hasta);
+  }
+
+  @Get('pdf/tipo/:tipo')
+  @Roles(RolUsuario.ADMINISTRADOR, RolUsuario.OPERADOR)
+  pdfTipo(@Param('tipo') tipo: string, @Res() res: Response,
+    @Query('desde') desde?: string, @Query('hasta') hasta?: string) {
+    return this.reportesService.generarPDFTipo(res, tipo, desde, hasta);
+  }
+
+  @Get('excel/tipo/:tipo')
+  @Roles(RolUsuario.ADMINISTRADOR, RolUsuario.OPERADOR)
+  excelTipo(@Param('tipo') tipo: string, @Res() res: Response,
+    @Query('desde') desde?: string, @Query('hasta') hasta?: string) {
+    return this.reportesService.generarExcelTipo(res, tipo, desde, hasta);
   }
 }

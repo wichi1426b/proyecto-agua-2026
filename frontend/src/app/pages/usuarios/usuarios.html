@@ -15,11 +15,14 @@
     </button>
   </div>
 
+  <p class="msg-error" *ngIf="errorLista">{{ errorLista }}</p>
+
   <!-- RESUMEN -->
   <div class="resumen-grid" *ngIf="vistaActual === 'lista'">
     <div class="resumen-card" (click)="filtroRol = 'administrador'"
       [class.resumen-activo]="filtroRol === 'administrador'">
       <div class="resumen-badge" style="background:rgba(30,144,214,0.15);color:#1e90d6">AD</div>
+    <div class="msg-exito" *ngIf="exitoLista">{{ exitoLista }}</div>
       <div class="resumen-info">
         <span class="resumen-valor">{{ totalAdmins }}</span>
         <span class="resumen-label">Administradores</span>
@@ -77,6 +80,10 @@
           (click)="filtroEstado = 'activo'">Activos</button>
         <button class="filtro-btn" [class.activo]="filtroEstado === 'inactivo'"
           (click)="filtroEstado = 'inactivo'">Inactivos</button>
+        <button class="filtro-btn" [class.activo]="filtroEstado === 'pendiente'"
+          (click)="filtroEstado = 'pendiente'">
+          Pendientes <span *ngIf="totalPendientes">({{ totalPendientes }})</span>
+        </button>
       </div>
     </div>
 
@@ -87,6 +94,7 @@
           <tr>
             <th>Usuario</th>
             <th>CI</th>
+            <th>Código de acceso</th>
             <th>Rol</th>
             <th>Zona</th>
             <th>Último acceso</th>
@@ -113,6 +121,12 @@
             </td>
             <td><span class="cell-ci">{{ u.ci }}</span></td>
             <td>
+              <span class="cell-ci" style="cursor:pointer" title="Clic para copiar"
+                (click)="copiarCodigo(u.codigoAcceso)">
+                {{ copiado === u.codigoAcceso ? '¡Copiado!' : (u.codigoAcceso || '—') }}
+              </span>
+            </td>
+            <td>
               <span class="rol-badge"
                 [style.background]="getRolColor(u.rol) + '22'"
                 [style.color]="getRolColor(u.rol)">
@@ -124,7 +138,11 @@
             </td>
             <td><span class="cell-acceso">{{ u.ultimoAcceso }}</span></td>
             <td>
-              <div class="estado-toggle" (click)="toggleEstado(u)">
+              <div *ngIf="u.estado === 'pendiente'" style="display:flex;align-items:center;gap:8px">
+                <span class="toggle-label" style="color:#f39c12">Pendiente</span>
+                <button class="filtro-btn activo" style="padding:4px 10px" (click)="aprobar(u)">Aprobar</button>
+              </div>
+              <div *ngIf="u.estado !== 'pendiente'" class="estado-toggle" (click)="toggleEstado(u)">
                 <div class="toggle" [class.toggle-on]="u.estado === 'activo'">
                   <div class="toggle-thumb"></div>
                 </div>
@@ -328,9 +346,11 @@
       </div>
     </div>
 
+    <p class="msg-error" *ngIf="error">{{ error }}</p>
+
     <div class="form-acciones">
       <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
-      <button class="btn-guardar" (click)="guardarUsuario()">
+      <button class="btn-guardar" (click)="guardarUsuario()" [disabled]="cargando">
         <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
           <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"
             stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>

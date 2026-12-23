@@ -4,6 +4,10 @@ import { FormsModule } from '@angular/forms';
 import * as L from 'leaflet';
 import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
+import { mensajeError } from '../../shared/mensaje-error';
+import {
+  validarNombrePropio, validarCI, validarTelefono, validarEmail, validarDireccion
+} from '../../shared/validaciones';
 
 const iconDefault = L.icon({
   iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
@@ -32,6 +36,7 @@ interface Domicilio {
   fechaInstalacion?: string;
   tanqueAsignado?: string;
   nivelActual?: number;
+  usuarioId?: number | null;
 }
 
 @Component({
@@ -82,8 +87,112 @@ export class Domicilios implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  tanquesDomiciliarios: any[] = [];
+  clientes: any[] = [];
+
   ngOnInit(): void {
     this.cargarDomicilios();
+    this.apiService.getTanques().subscribe({
+      next: (t) => (this.tanquesDomiciliarios = t), error: () => {}
+    });
+    this.apiService.getUsuarios().subscribe({
+      next: (u) => (this.clientes = u.filter(x => x.rol === 'usuario' && x.activo !== false)),
+      error: () => {}
+    });
+  }
+
+  // Buscador de tanque: se escribe una parte del nombre y se elige de la lista
+  busquedaTanque = '';
+  mostrarListaTanques = false;
+
+  get tanquesBusqueda(): any[] {
+    const q = this.busquedaTanque.trim().toLowerCase();
+    return this.tanquesElegibles.filter(t =>
+      !q || t.nombre.toLowerCase().includes(q) || (t.zona || '').toLowerCase().includes(q));
+  }
+
+  // Un domicilio puede tener varios tanques (se guardan como "A | B | C")
+  get tanquesDelForm(): string[] {
+    return (this.formulario.tanqueAsignado || '').split('|').map(n => n.trim()).filter(Boolean);
+  }
+
+  private fijarTanques(lista: string[]): void {
+    this.formulario.tanqueAsignado = lista.length ? lista.join(' | ') : undefined;
+  }
+
+  elegirTanque(t: any): void {
+    if (!this.tanquesDelForm.includes(t.nombre)) this.fijarTanques([...this.tanquesDelForm, t.nombre]);
+    this.busquedaTanque = '';
+    this.mostrarListaTanques = false;
+  }
+
+  quitarTanque(nombre: string): void {
+    this.fijarTanques(this.tanquesDelForm.filter(n => n !== nombre));
+  }
+
+  // Casilla "este domicilio tiene varios tanques": crea N tanques nuevos al guardar
+  variosTanques = false;
+  cantidadTanques = 2;
+
+  // ---- Buscador de cliente (cuenta de usuario ya creada) ----
+  busquedaCliente = '';
+  mostrarListaClientes = false;
+
+  get clientesBusqueda(): any[] {
+    const q = this.busquedaCliente.trim().toLowerCase();
+    return this.clientes.filter(c =>
+      !q || `${c.nombre} ${c.apellido} ${c.email} ${c.ci || ''}`.toLowerCase().includes(q)).slice(0, 30);
+  }
+
+  get clienteElegido(): any | null {
+    return this.clientes.find(c => c.id === this.formulario.usuarioId) || null;
+  }
+
+  elegirCliente(c: any): void {
+    this.formulario.usuarioId = c.id;
+    this.formulario.nombre = c.nombre;
+    this.formulario.apellido = c.apellido;
+    this.formulario.email = c.email;
+    this.formulario.ci = c.ci || this.formulario.ci || '';
+    this.formulario.telefono = c.telefono || this.formulario.telefono || '';
+    this.busquedaCliente = '';
+    this.mostrarListaClientes = false;
+    this.error = '';
+  }
+
+  quitarCliente(): void {
+    this.formulario.usuarioId = null;
+    this.formulario.nombre = '';
+    this.formulario.apellido = '';
+    this.formulario.email = '';
+    this.formulario.ci = '';
+    this.formulario.telefono = '';
+  }
+
+  cerrarListaClientes(): void {
+    setTimeout(() => { this.mostrarListaClientes = false; this.cdr.detectChanges(); }, 150);
+  }
+
+  cerrarListaTanques(): void {
+    // pequeño retraso para que el clic en una opcion se registre antes de cerrar
+    setTimeout(() => { this.mostrarListaTanques = false; this.cdr.detectChanges(); }, 150);
+  }
+
+  tanqueEnLista(nombre: string): boolean {
+    return this.tanquesElegibles.some(t => t.nombre === nombre);
+  }
+
+  // Tanques que se pueden elegir: los libres y el que ya tiene este domicilio
+  get tanquesElegibles(): any[] {
+    const ocupados = new Set(
+      this.domicilios.filter(d => d.id !== this.formulario.id && d.tanqueAsignado)
+        .flatMap(d => (d.tanqueAsignado as string).split('|').map(n => n.trim()))
+    );
+    const yaElegidos = new Set(this.tanquesDelForm);
+    const zona = this.formulario.zona;
+    return this.tanquesDomiciliarios.filter(t =>
+      (t.tipo === 'principal' || !ocupados.has(t.nombre)) && !yaElegidos.has(t.nombre) &&
+      (!zona || t.zona === zona));
   }
 
   ngAfterViewInit(): void {}
@@ -248,6 +357,11 @@ export class Domicilios implements OnInit, AfterViewInit, OnDestroy {
 
   abrirFormulario(domicilio?: Domicilio): void {
     this.destruirMapas();
+    this.error = '';
+    this.busquedaTanque = '';
+    this.mostrarListaTanques = false;
+    this.busquedaCliente = '';
+    this.mostrarListaClientes = false;
     if (domicilio) {
       this.modoEdicion = true;
       this.formulario = { ...domicilio };
@@ -266,13 +380,86 @@ export class Domicilios implements OnInit, AfterViewInit, OnDestroy {
   verDetalle(domicilio: Domicilio): void {
     this.domicilioDetalle = domicilio;
     this.vistaActual = 'detalle';
+    this.instalacionMsg = '';
+    this.instalacionError = '';
+    this.cargarDatosTanque(domicilio);
     this.cdr.detectChanges();
   }
 
+  // ---- Ciclo de instalacion y datos del agua del tanque asignado ----
+  instalacionMsg = '';
+  instalacionError = '';
+  nivelTanque: number | null = null;
+  calidadTanque: any = null;
+
+  aguaTanques: { nombre: string; nivel: number; calidad: any }[] = [];
+
+  private cargarDatosTanque(d: Domicilio): void {
+    this.aguaTanques = [];
+    const nombres = (d.tanqueAsignado || '').split('|').map(n => n.trim()).filter(Boolean);
+    if (!nombres.length) return;
+    this.apiService.getTanques().subscribe({
+      next: (ts) => {
+        nombres.forEach((nombre) => {
+          const t = ts.find((x: any) => x.nombre === nombre);
+          if (!t) return;
+          const fila = { nombre, nivel: t.nivelActual, calidad: null as any };
+          this.aguaTanques.push(fila);
+          this.apiService.getCalidadPorTanque(t.id).subscribe({
+            next: (c: any[]) => { fila.calidad = c?.[0] ?? null; this.cdr.detectChanges(); },
+            error: () => {}
+          });
+        });
+        this.cdr.detectChanges();
+      },
+      error: () => {}
+    });
+  }
+
+  /** Pasa el domicilio al siguiente paso: instalado (con tanque) o activo */
+  cambiarEstado(estado: 'pendiente' | 'instalado' | 'activo' | 'inactivo'): void {
+    const d = this.domicilioDetalle;
+    if (!d) return;
+    this.instalacionMsg = '';
+    this.instalacionError = '';
+    this.apiService.actualizarDomicilio(d.id, { estado }).subscribe({
+      next: () => {
+        d.estado = estado;
+        if (estado === 'instalado' && !d.fechaInstalacion) d.fechaInstalacion = new Date().toLocaleDateString('es');
+        this.instalacionMsg = `Estado actualizado: ${this.getEstadoLabel(estado)}.`;
+        this.cargarDomicilios();
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        this.instalacionError = mensajeError(err, 'No se pudo cambiar el estado.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
   guardarDomicilio(): void {
+    if (!this.modoEdicion && !this.formulario.usuarioId) {
+      this.error = 'Busca y elige el cliente (usuario) al que pertenece este domicilio. Si aun no tiene cuenta, creala primero en Usuarios.';
+      this.cdr.detectChanges();
+      return;
+    }
     if (!this.formulario.nombre || !this.formulario.apellido ||
         !this.formulario.ci || !this.formulario.zona || !this.formulario.direccion) {
       this.error = 'Completa todos los campos obligatorios';
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const f = this.formulario;
+    const invalido =
+      validarNombrePropio(f.nombre || '', 'El nombre') ||
+      validarNombrePropio(f.apellido || '', 'El apellido') ||
+      validarCI(f.ci || '') ||
+      validarTelefono(f.telefono || '') ||
+      validarEmail(f.email || '', false) ||
+      validarDireccion(f.direccion || '');
+    if (invalido) {
+      this.error = invalido;
       this.cdr.detectChanges();
       return;
     }
@@ -285,13 +472,15 @@ export class Domicilios implements OnInit, AfterViewInit, OnDestroy {
       apellido: this.formulario.apellido,
       ci: this.formulario.ci,
       telefono: this.formulario.telefono,
-      email: this.formulario.email || '',
+      email: (this.formulario.email || '').trim(),
       zona: this.formulario.zona,
       direccion: this.formulario.direccion,
       latitud: this.formulario.latitud || this.POTOSI_LAT,
       longitud: this.formulario.longitud || this.POTOSI_LNG,
       estado: this.formulario.estado || 'pendiente',
-      tanqueAsignado: this.formulario.tanqueAsignado,
+      tanqueAsignado: this.formulario.tanqueAsignado || null,
+      ...(this.variosTanques && !this.modoEdicion ? { cantidadTanques: Number(this.cantidadTanques) } : {}),
+      usuarioId: this.formulario.usuarioId || null,
     };
 
     if (this.modoEdicion && this.formulario.id) {
@@ -305,7 +494,7 @@ export class Domicilios implements OnInit, AfterViewInit, OnDestroy {
           this.cdr.detectChanges();
         },
         error: (err) => {
-          this.error = err.error?.message || 'Error al actualizar domicilio';
+          this.error = mensajeError(err, 'No se pudo actualizar el domicilio.');
           this.cargando = false;
           this.cdr.detectChanges();
         }
@@ -321,7 +510,7 @@ export class Domicilios implements OnInit, AfterViewInit, OnDestroy {
           this.cdr.detectChanges();
         },
         error: (err) => {
-          this.error = err.error?.message || 'Error al crear domicilio';
+          this.error = mensajeError(err, 'No se pudo crear el domicilio.');
           this.cargando = false;
           this.cdr.detectChanges();
         }

@@ -32,18 +32,6 @@ export class Dashboard implements OnInit, OnDestroy {
   tanques: any[] = [];
   zonas: any[] = [];
 
-  consumoSemanal = [
-    { dia: 'Lun', valor: 68 },
-    { dia: 'Mar', valor: 74 },
-    { dia: 'Mie', valor: 61 },
-    { dia: 'Jue', valor: 82 },
-    { dia: 'Vie', valor: 79 },
-    { dia: 'Sab', valor: 55 },
-    { dia: 'Dom', valor: 48 },
-  ];
-
-  maxConsumo = Math.max(...this.consumoSemanal.map(d => d.valor));
-
   constructor(
     private apiService: ApiService,
     private wsService: WebsocketService,
@@ -238,10 +226,6 @@ export class Dashboard implements OnInit, OnDestroy {
         this.cargarDatos();
       })
     );
-  }
-
-  getBarHeight(valor: number): number {
-    return (valor / this.maxConsumo) * 100;
   }
 
   getEstadoColor(estado: string): string {

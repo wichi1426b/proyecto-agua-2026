@@ -1,6 +1,6 @@
 import {
   IsString, IsEmail, IsNumber,
-  IsOptional, IsEnum
+  IsOptional, IsEnum, ValidateIf
 } from 'class-validator';
 import { EstadoDomicilio } from '../entities/domicilio.entity';
 
@@ -22,8 +22,8 @@ export class ActualizarDomicilioDto {
   @IsString()
   telefono?: string;
 
-  @IsOptional()
-  @IsEmail()
+  @ValidateIf((o) => o.email !== undefined && o.email !== null && o.email !== '')
+  @IsEmail({}, { message: 'El correo no tiene un formato valido' })
   email?: string;
 
   @IsOptional()

@@ -74,8 +74,71 @@
   <div class="registro-right">
     <div class="registro-card">
 
+      <!-- ¿YA TIENES CODIGO? -->
+      <div *ngIf="paso === 1" class="mostrar-pass" style="margin-bottom:14px"
+        (click)="tengoCodigo = !tengoCodigo; cambiarModoCodigo()">
+        <div class="check-box" [class.checked]="tengoCodigo">
+          <svg *ngIf="tengoCodigo" viewBox="0 0 12 12" fill="none" width="10" height="10">
+            <path d="M2 6l3 3 5-5" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span>Ya tengo un código de acceso (me lo dio el administrador)</span>
+      </div>
+
+      <!-- CAMINO CON CODIGO -->
+      <div *ngIf="paso === 1 && tengoCodigo">
+        <div class="card-header">
+          <h2 class="card-titulo">Entrar con tu código</h2>
+          <p class="card-sub">Si el administrador ya registró tu cuenta, no necesitas volver a registrarte</p>
+        </div>
+
+        <div class="form-grupo">
+          <label class="form-label">Código de acceso *</label>
+          <input type="text" class="form-input" placeholder="AQ-XXXX-XXXX"
+            [(ngModel)]="codigoAcceso" name="codigoAcceso" autocomplete="off"
+            [disabled]="!!codigoValidado" style="text-transform:uppercase"/>
+        </div>
+
+        <div *ngIf="codigoValidado">
+          <p class="card-sub" style="margin:10px 0">
+            Código válido: <strong>{{ codigoValidado.nombre }}</strong> ({{ codigoValidado.email }}).
+            Elige tu contraseña para entrar.
+          </p>
+          <div class="form-fila">
+            <div class="form-grupo">
+              <label class="form-label">Contraseña * (mín. 8)</label>
+              <input [type]="mostrarPassword ? 'text' : 'password'" class="form-input"
+                placeholder="••••••••" [(ngModel)]="passwordCodigo" name="passwordCodigo"/>
+              <div class="fuerza-barra" *ngIf="passwordCodigo">
+                <div class="fuerza-relleno" [style.width.%]="fuerzaCodigo.porcentaje" [style.background]="fuerzaCodigo.color"></div>
+              </div>
+              <small *ngIf="passwordCodigo" [style.color]="fuerzaCodigo.color">Contraseña: {{ fuerzaCodigo.etiqueta }}</small>
+            </div>
+            <div class="form-grupo">
+              <label class="form-label">Confirmar contraseña *</label>
+              <input [type]="mostrarPassword ? 'text' : 'password'" class="form-input"
+                placeholder="••••••••" [(ngModel)]="confirmarPasswordCodigo" name="confirmarPasswordCodigo"/>
+            </div>
+          </div>
+        </div>
+
+        <div *ngIf="error" class="error-msg">{{ error }}</div>
+
+        <div class="btn-grupo">
+          <button *ngIf="!codigoValidado" class="btn-siguiente" (click)="validarCodigo()" [disabled]="cargando">
+            {{ cargando ? 'Validando...' : 'Validar código' }}
+          </button>
+          <button *ngIf="codigoValidado" class="btn-siguiente" (click)="entrarConCodigo()" [disabled]="cargando">
+            {{ cargando ? 'Entrando...' : 'Activar y entrar' }}
+          </button>
+        </div>
+        <p class="card-sub" style="margin-top:12px">
+          ¿No tienes código? Quita la marca de arriba y completa el registro: te daremos uno propio.
+        </p>
+      </div>
+
       <!-- PASO 1 — DATOS PERSONALES -->
-      <div *ngIf="paso === 1">
+      <div *ngIf="paso === 1 && !tengoCodigo">
         <div class="card-header">
           <h2 class="card-titulo">Datos personales</h2>
           <p class="card-sub">Paso 1 de 3 — Información básica</p>
@@ -86,11 +149,13 @@
             <label class="form-label">Nombre *</label>
             <input type="text" class="form-input" placeholder="Juan"
               [(ngModel)]="nombre"/>
+            <small class="campo-error" *ngIf="intento1 && errores1['nombre']">{{ errores1['nombre'] }}</small>
           </div>
           <div class="form-grupo">
             <label class="form-label">Apellido *</label>
             <input type="text" class="form-input" placeholder="Pérez"
               [(ngModel)]="apellido"/>
+            <small class="campo-error" *ngIf="intento1 && errores1['apellido']">{{ errores1['apellido'] }}</small>
           </div>
         </div>
 
@@ -99,11 +164,13 @@
             <label class="form-label">Carnet de Identidad *</label>
             <input type="text" class="form-input" placeholder="1234567"
               [(ngModel)]="ci"/>
+            <small class="campo-error" *ngIf="intento1 && errores1['ci']">{{ errores1['ci'] }}</small>
           </div>
           <div class="form-grupo">
             <label class="form-label">Teléfono</label>
             <input type="text" class="form-input" placeholder="70000000"
               [(ngModel)]="telefono"/>
+            <small class="campo-error" *ngIf="intento1 && errores1['telefono']">{{ errores1['telefono'] }}</small>
           </div>
         </div>
 
@@ -111,6 +178,7 @@
           <label class="form-label">Correo electrónico *</label>
           <input type="email" class="form-input" placeholder="correo@ejemplo.com"
             [(ngModel)]="email"/>
+            <small class="campo-error" *ngIf="intento1 && errores1['email']">{{ errores1['email'] }}</small>
         </div>
 
         <div class="form-fila">
@@ -119,19 +187,21 @@
             <input [type]="mostrarPassword ? 'text' : 'password'"
               class="form-input" placeholder="••••••••"
               [(ngModel)]="password"/>
+            <div class="fuerza-barra" *ngIf="password">
+              <div class="fuerza-relleno" [style.width.%]="fuerza.porcentaje" [style.background]="fuerza.color"></div>
+            </div>
+            <small *ngIf="password" [style.color]="fuerza.color">
+              Contraseña: {{ fuerza.etiqueta }}<span *ngIf="fuerza.faltan.length"> — falta: {{ fuerza.faltan.join(', ') }}</span>
+            </small>
+            <small class="campo-error" *ngIf="intento1 && errores1['password']">{{ errores1['password'] }}</small>
           </div>
           <div class="form-grupo">
             <label class="form-label">Confirmar contraseña *</label>
             <input [type]="mostrarPassword ? 'text' : 'password'"
               class="form-input" placeholder="••••••••"
               [(ngModel)]="confirmarPassword"/>
+            <small class="campo-error" *ngIf="(intento1 || confirmarPassword) && errores1['confirmar']">{{ errores1['confirmar'] }}</small>
           </div>
-        </div>
-
-        <div class="form-grupo">
-          <label class="form-label">Código de invitación (si te lo dieron)</label>
-          <input type="text" class="form-input" placeholder="Opcional"
-            [(ngModel)]="codigoInvitacion"/>
         </div>
 
         <div class="mostrar-pass" (click)="mostrarPassword = !mostrarPassword">
@@ -163,7 +233,7 @@
             <label class="form-label">Dirección *</label>
             <input type="text" class="form-input"
               placeholder="Calle, número, referencia"
-              [(ngModel)]="direccion"/>
+              [(ngModel)]="direccion" maxlength="200"/>
           </div>
         </div>
 
@@ -263,8 +333,12 @@
         </div>
         <h2 class="exito-titulo">¡Solicitud enviada!</h2>
         <p class="exito-desc">
-          Tu registro fue exitoso. Tu solicitud está <strong>pendiente de instalación</strong>.
-          Recibirás una notificación cuando el personal técnico instale el dispositivo en tu domicilio.
+          Tu registro fue exitoso. Ya puedes iniciar sesión, pero tu servicio está
+          <strong>pendiente de instalación</strong>: el administrador validará tu domicilio y
+          personal técnico irá a instalar el sistema. Te avisaremos por correo.
+        </p>
+        <p class="exito-desc" *ngIf="codigoPersonal">
+          Tu código personal es <strong>{{ codigoPersonal }}</strong>. Guárdalo: te identifica ante el administrador.
         </p>
         <button class="btn-login" (click)="irALogin()">
           Ir al inicio de sesión
@@ -272,7 +346,7 @@
       </div>
 
       <!-- ERROR -->
-      <div *ngIf="error && paso < 4" class="error-msg">
+      <div *ngIf="error && paso < 4 && !tengoCodigo" class="error-msg">
         <svg viewBox="0 0 24 24" fill="none" width="14" height="14">
           <circle cx="12" cy="12" r="10" stroke="#e74c3c" stroke-width="1.5"/>
           <path d="M12 8v4M12 16h.01" stroke="#e74c3c" stroke-width="1.5" stroke-linecap="round"/>
@@ -281,7 +355,7 @@
       </div>
 
       <!-- BOTONES NAV -->
-      <div *ngIf="paso < 4" class="btn-grupo">
+      <div *ngIf="paso < 4 && !tengoCodigo" class="btn-grupo">
         <button *ngIf="paso > 1" class="btn-atras" (click)="pasoAnterior()">
           ← Atrás
         </button>

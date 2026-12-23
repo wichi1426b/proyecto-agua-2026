@@ -1,4 +1,6 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable, Logger, OnModuleInit, OnModuleDestroy, NotFoundException, ConflictException
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
@@ -11,9 +13,12 @@ import { TanquesService } from '../tanques/tanques.service';
 import { AlertasService } from '../alertas/alertas.service';
 import { WebsocketGateway } from '../websocket/websocket.gateway';
 import { LecturaMqttDto } from './dto/lectura-mqtt.dto';
+import {
+  CrearDispositivoDto, ActualizarDispositivoDto
+} from './dto/guardar-dispositivo.dto';
 
 @Injectable()
-export class IotService implements OnModuleInit {
+export class IotService implements OnModuleInit, OnModuleDestroy {
 
   private readonly logger = new Logger(IotService.name);
   private mqttClient: mqtt.MqttClient | null = null;
@@ -30,9 +35,69 @@ export class IotService implements OnModuleInit {
     private configService: ConfigService,
   ) {}
 
+  private temporizadorPrueba: NodeJS.Timeout | null = null;
+  private ultimosValoresPrueba = new Map<number, number>();
+
   onModuleInit() {
     this.logger.log('Modulo IoT iniciado — MQTT pendiente de configuracion');
     this.inicializarDispositivosDemo();
+    // Cada 10 s los dispositivos marcados como "prueba" envian una lectura ficticia
+    this.temporizadorPrueba = setInterval(
+      () => this.generarLecturasPrueba().catch(() => undefined), 10000,
+    );
+    this.temporizadorPrueba.unref?.();
+  }
+
+  onModuleDestroy() {
+    if (this.temporizadorPrueba) clearInterval(this.temporizadorPrueba);
+  }
+
+  /**
+   * Lecturas FICTICIAS para demostrar el sistema mientras el prototipo
+   * Arduino aun no esta instalado en su tanque. Los valores varian poco y
+   * se mantienen en rango normal (nivel 55-90 %, pH 6.9-7.6) para no llenar
+   * el sistema de alertas. Se identifican con dispositivoId "PRUEBA-<id>".
+   */
+  async generarLecturasPrueba(): Promise<void> {
+    // Las lecturas ficticias solo sirven para mostrar datos recientes: se
+    // conserva la ultima hora y se borra lo anterior para que la tabla no crezca sin fin.
+    await this.lecturaRepo.createQueryBuilder().delete()
+      .where("dispositivoId LIKE 'PRUEBA-%' AND fechaLectura < :limite", { limite: new Date(Date.now() - 60 * 60 * 1000) })
+      .execute();
+    const pruebas = await this.dispositivoRepo.find({ where: { esPrueba: true } });
+    for (const d of pruebas) {
+      if (d.tipo === TipoDispositivo.GATEWAY_MQTT || !d.tanqueId) continue;
+      try {
+        const tanque = await this.tanquesService.findOne(d.tanqueId);
+        const previo = this.ultimosValoresPrueba.get(d.id);
+        const marca = `PRUEBA-${d.id}`;
+        // Rango de las lecturas segun el perfil del dispositivo de prueba
+        const perfil = d.perfilPrueba || 'normal';
+        const rangoNivel: Record<string, [number, number]> = { normal: [55, 90], bajo: [30, 45], critico: [8, 20] };
+        const rangoPh: Record<string, [number, number]> = { normal: [6.9, 7.6], bajo: [6.6, 6.9], critico: [5.4, 6.2] };
+        if (d.tipo === TipoDispositivo.ARDUINO_NIVEL) {
+          const [min, max] = rangoNivel[perfil] ?? rangoNivel['normal'];
+          const base = previo ?? (tanque.nivelActual >= min && tanque.nivelActual <= max ? tanque.nivelActual : (min + max) / 2);
+          const nivel = Math.round(Math.min(max, Math.max(min, base + (Math.random() * 4 - 2))) * 10) / 10;
+          this.ultimosValoresPrueba.set(d.id, nivel);
+          await this.procesarLecturaNivel({ tanqueId: d.tanqueId, nivel, dispositivoId: marca } as LecturaMqttDto);
+        } else {
+          const [min, max] = rangoPh[perfil] ?? rangoPh['normal'];
+          const base = previo ?? (min + max) / 2;
+          const ph = Math.round(Math.min(max, Math.max(min, base + (Math.random() * 0.2 - 0.1))) * 100) / 100;
+          this.ultimosValoresPrueba.set(d.id, ph);
+          await this.procesarLecturaPH({ tanqueId: d.tanqueId, ph, dispositivoId: marca } as LecturaMqttDto);
+        }
+        d.estado = EstadoDispositivo.ONLINE;
+        d.ultimaConexion = new Date();
+        d.lecturasPorMinuto = 6;
+        d.senal = 95;
+        d.bateria = 100;
+        await this.dispositivoRepo.save(d);
+      } catch (e) {
+        this.logger.warn(`Dispositivo de prueba #${d.id}: ${(e as Error).message}`);
+      }
+    }
   }
 
   async inicializarDispositivosDemo(): Promise<void> {
@@ -75,15 +140,11 @@ export class IotService implements OnModuleInit {
       },
     ];
 
+    // Solo se siembra con la tabla vacia: si el administrador borra un
+    // dispositivo, no debe reaparecer al reiniciar el servidor.
+    if ((await this.dispositivoRepo.count()) > 0) return;
     for (const d of dispositivosDemo) {
-      const existe = await this.dispositivoRepo.findOne({
-        where: { nombre: d.nombre }
-      });
-      if (!existe) {
-        await this.dispositivoRepo.save(
-          this.dispositivoRepo.create(d)
-        );
-      }
+      await this.dispositivoRepo.save(this.dispositivoRepo.create(d));
     }
   }
 
@@ -244,6 +305,84 @@ export class IotService implements OnModuleInit {
       await this.procesarLecturaPH(dto);
     }
     return { mensaje: 'Lectura simulada procesada correctamente' };
+  }
+
+  async crearDispositivo(dto: CrearDispositivoDto): Promise<Dispositivo> {
+    await this.verificarNombreLibre(dto.nombre);
+    const vinculo = await this.resolverTanque(dto.tanqueId, dto.zona, dto.tipo);
+    const dispositivo = this.dispositivoRepo.create({
+      nombre: dto.nombre.trim(),
+      tipo: dto.tipo,
+      ...vinculo,
+      ip: dto.ip || null,
+      version: dto.version || null,
+      estado: dto.estado ?? EstadoDispositivo.OFFLINE,
+      esPrueba: dto.esPrueba ?? false,
+      perfilPrueba: dto.perfilPrueba ?? 'normal',
+    } as Partial<Dispositivo>);
+    return this.dispositivoRepo.save(dispositivo);
+  }
+
+  async actualizarDispositivo(
+    id: number, dto: ActualizarDispositivoDto
+  ): Promise<Dispositivo> {
+    const dispositivo = await this.dispositivoRepo.findOne({ where: { id } });
+    if (!dispositivo) {
+      throw new NotFoundException(`Dispositivo #${id} no encontrado`);
+    }
+    if (dto.nombre !== undefined && dto.nombre.trim() !== dispositivo.nombre) {
+      await this.verificarNombreLibre(dto.nombre, id);
+    }
+    if (dto.tanqueId !== undefined || dto.zona !== undefined) {
+      const vinculo = await this.resolverTanque(
+        dto.tanqueId ?? dispositivo.tanqueId, dto.zona,
+        dto.tipo ?? dispositivo.tipo,
+      );
+      Object.assign(dispositivo, vinculo);
+    }
+    if (dto.nombre !== undefined) dispositivo.nombre = dto.nombre.trim();
+    if (dto.tipo !== undefined) dispositivo.tipo = dto.tipo;
+    if (dto.ip !== undefined) dispositivo.ip = dto.ip || (null as any);
+    if (dto.version !== undefined) dispositivo.version = dto.version || (null as any);
+    if (dto.estado !== undefined) dispositivo.estado = dto.estado;
+    if (dto.esPrueba !== undefined) dispositivo.esPrueba = dto.esPrueba;
+    if (dto.perfilPrueba !== undefined) dispositivo.perfilPrueba = dto.perfilPrueba;
+    return this.dispositivoRepo.save(dispositivo);
+  }
+
+  async eliminarDispositivo(id: number): Promise<{ mensaje: string }> {
+    const dispositivo = await this.dispositivoRepo.findOne({ where: { id } });
+    if (!dispositivo) {
+      throw new NotFoundException(`Dispositivo #${id} no encontrado`);
+    }
+    await this.dispositivoRepo.remove(dispositivo);
+    return { mensaje: 'Dispositivo eliminado correctamente' };
+  }
+
+  private async verificarNombreLibre(nombre: string, exceptoId?: number) {
+    const otro = await this.dispositivoRepo.findOne({
+      where: { nombre: nombre.trim() }
+    });
+    if (otro && otro.id !== exceptoId) {
+      throw new ConflictException(`Ya existe un dispositivo llamado "${nombre.trim()}"`);
+    }
+  }
+
+  // Un dispositivo apunta a un tanque real (por id); el nombre y la zona
+  // se copian del tanque para que el listado no dependa de otra consulta.
+  private async resolverTanque(
+    tanqueId: number | undefined | null,
+    zona: string | undefined,
+    tipo: TipoDispositivo,
+  ): Promise<{ tanque: string; tanqueId: number; zona: string }> {
+    if (tanqueId) {
+      const t = await this.tanquesService.findOne(tanqueId);
+      return { tanque: t.nombre, tanqueId: t.id, zona: t.zona };
+    }
+    if (tipo === TipoDispositivo.GATEWAY_MQTT) {
+      return { tanque: 'Servidor central', tanqueId: 0, zona: zona || 'Todas las zonas' };
+    }
+    throw new ConflictException('Elige el tanque que vigila este dispositivo');
   }
 
   async findAllDispositivos(): Promise<Dispositivo[]> {

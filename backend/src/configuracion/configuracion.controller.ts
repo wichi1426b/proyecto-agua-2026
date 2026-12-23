@@ -17,6 +17,12 @@ export class ConfiguracionController {
     private readonly configuracionService: ConfiguracionService
   ) {}
 
+  // Cualquier usuario con sesion (el menu muestra el nombre del sistema)
+  @Get('publica')
+  publica() {
+    return this.configuracionService.publica();
+  }
+
   @Get()
   @Roles(RolUsuario.ADMINISTRADOR)
   findAll(@Query('grupo') grupo?: string) {

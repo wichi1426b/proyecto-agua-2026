@@ -194,7 +194,39 @@ export class Configuracion implements OnInit {
       nombre: 'Alertas por email',
       valor: false,
       tipo: 'boolean',
-      descripcion: 'Enviar alertas criticas por correo electronico',
+      descripcion: 'Enviar las alertas criticas por correo al administrador',
+      grupo: 'notificaciones'
+    },
+    {
+      clave: 'email_alertas',
+      nombre: 'Correo que recibe las alertas',
+      valor: '',
+      tipo: 'texto',
+      descripcion: 'Direccion que recibira las alertas criticas (si "Alertas por email" esta activado)',
+      grupo: 'notificaciones'
+    },
+    {
+      clave: 'alertas_sonido',
+      nombre: 'Sonido de alertas',
+      valor: true,
+      tipo: 'boolean',
+      descripcion: 'Suena un aviso en el navegador cuando llega una alerta nueva',
+      grupo: 'notificaciones'
+    },
+    {
+      clave: 'contacto_atencion',
+      nombre: 'Contacto si el personal no llega',
+      valor: '',
+      tipo: 'texto',
+      descripcion: 'Telefono o correo que se pone en el aviso a los clientes cuando se envia personal tecnico',
+      grupo: 'notificaciones'
+    },
+    {
+      clave: 'alertas_silencio_horas',
+      nombre: 'Horas sin repetir una alerta atendida',
+      valor: 24,
+      tipo: 'numero',
+      descripcion: 'Despues de atender una alerta, no se vuelve a crear la misma durante este tiempo aunque el problema siga (0 = siempre)',
       grupo: 'notificaciones'
     },
   ];
@@ -264,10 +296,31 @@ export class Configuracion implements OnInit {
     return nombres[grupo] || grupo;
   }
 
+  /** Validaciones antes de guardar: devuelve el mensaje de error o '' si todo esta bien */
+  private validar(): string {
+    const v = (k: string) => this.parametrosGenerales.find(p => p.clave === k)?.valor;
+    const nombre = String(v('nombre_sistema') ?? '').trim();
+    if (nombre.length < 3) return 'El nombre del sistema debe tener al menos 3 caracteres.';
+    if (String(v('ciudad') ?? '').trim().length < 2) return 'Escribe la ciudad.';
+    const critico = Number(v('nivel_critico')), minimo = Number(v('nivel_minimo'));
+    if (!(critico >= 1 && critico <= 99) || !(minimo >= 1 && minimo <= 99)) return 'Los niveles deben estar entre 1 y 99 %.';
+    if (critico >= minimo) return 'El nivel critico debe ser menor que el nivel minimo.';
+    const phMin = Number(v('ph_minimo')), phMax = Number(v('ph_maximo'));
+    if (!(phMin >= 0 && phMax <= 14) || phMin >= phMax) return 'El rango de pH debe estar entre 0 y 14, con el minimo menor que el maximo.';
+    if (!(Number(v('turbidez_maxima')) > 0)) return 'La turbidez maxima debe ser mayor que 0.';
+    if (!(Number(v('intervalo_lectura')) >= 1) || !(Number(v('intervalo_ph')) >= 1)) return 'Los intervalos de lectura deben ser de al menos 1 segundo.';
+    const correo = String(v('email_alertas') ?? '').trim();
+    if (v('alertas_email') && !correo) return 'Escribe el correo que recibira las alertas criticas.';
+    if (correo && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) return 'El correo de alertas no es valido.';
+    if (this.configMQTT.puerto < 1 || this.configMQTT.puerto > 65535) return 'El puerto MQTT debe estar entre 1 y 65535.';
+    return '';
+  }
+
   guardarConfiguracion(): void {
-    this.guardando = true;
     this.mensajeExito = '';
-    this.error = '';
+    this.error = this.validar();
+    if (this.error) { this.cdr.detectChanges(); return; }
+    this.guardando = true;
 
     const datos = this.parametrosGenerales.map(p => ({
       clave: p.clave,

@@ -751,3 +751,12 @@
 }
 
 .btn-eliminar-confirm:hover { opacity: 0.9; }
+.mapa-zonas { height: 520px; width: 100%; border-radius: 12px; border: 0.5px solid rgba(255,255,255,0.06); margin-top: 12px; z-index: 0; }
+.leyenda-zonas { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
+.leyenda-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #cfe3f2; }
+.leyenda-item i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.leyenda-item small { color: #94b5cc; }
+
+.zonas-existentes { background: #112236; border: 0.5px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; color: #cfe3f2; font-size: 13px; }
+.zonas-existentes .leyenda-zonas { margin-top: 8px; }
+::ng-deep .tip-zona { background: transparent; border: 0; box-shadow: none; color: #cfe3f2; font-size: 11px; font-weight: 600; }

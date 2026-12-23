@@ -29,5 +29,14 @@ label { display: block; font-size: 13px; margin-bottom: 12px; }
 input, select { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 9px 10px; border-radius: 8px; border: 1px solid #1d3d61; background: #0d1f35; color: #e8f4fd; }
 #mapa-domicilio { height: 320px; border-radius: 10px; margin-bottom: 14px; }
 ::ng-deep .pin-domicilio { width: 14px; height: 14px; border-radius: 50%; background: #e74c3c; border: 2px solid #fff; box-shadow: 0 0 6px #0008; }
-button { padding: 10px 18px; border: 0; border-radius: 8px; background: #1e90d6; color: #fff; font-weight: 700; cursor: pointer; }
+button { background: linear-gradient(135deg, #1e90d6, #0d6fa8); color: #fff; border: none; border-radius: 10px; padding: 10px 18px; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+button:hover:not(:disabled) { opacity: 0.9; }
 button:disabled { opacity: 0.6; cursor: default; }
+
+.alerta-nivel { margin: 0 0 12px; padding: 10px 14px; border-radius: 8px; border: 1px solid #d68910; background: rgba(214,137,16,0.12); color: #f5b041; font-size: 14px; }
+.alerta-nivel.critico { border-color: #e74c3c; background: rgba(231,76,60,0.12); color: #ff7b6b; }
+.nivel-bajo { color: #f5b041; }
+
+.etapa { margin: 0 0 12px; padding: 12px 14px; border-radius: 8px; border: 1px solid #1e90d6; background: rgba(30,144,214,0.12); color: #cfe6f7; font-size: 14px; }
+
+.mapa-mi-zona { height: 260px; border-radius: 10px; margin: 10px 0; }

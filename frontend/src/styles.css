@@ -1,1 +1,33 @@
 /* You can add global styles to this file, and also import other style files */
+
+/* ===== DISEÑO UNICO DE AQUAMONITOR =====
+   Una sola tipografia y un solo estilo de botones y campos para todos los
+   paneles (administrador, operador, usuario) y el inicio de sesion.
+   Texto: DM Sans · Titulos: Rajdhani · Codigo: monospace (solo bloques de codigo). */
+:root {
+  --aq-fondo: #0d1f35;
+  --aq-tarjeta: #112236;
+  --aq-borde: rgba(255, 255, 255, 0.06);
+  --aq-azul: #1e90d6;
+  --aq-azul-oscuro: #0d6fa8;
+  --aq-texto: #e8f4fd;
+  --aq-texto-suave: #94b5cc;
+  --aq-fuente: 'DM Sans', sans-serif;
+  --aq-fuente-titulos: 'Rajdhani', sans-serif;
+}
+body { font-family: var(--aq-fuente); }
+/* Los botones y campos NO heredan la fuente por defecto: se fuerza */
+button, input, select, textarea { font-family: inherit; }
+h1, h2 { font-family: var(--aq-fuente-titulos); }
+
+/* Boton principal (el mismo de Nueva zona, Guardar, etc.) */
+.aq-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, var(--aq-azul), var(--aq-azul-oscuro)); border: none; border-radius: 10px; padding: 10px 18px; font-size: 13px; font-weight: 600; color: #fff; cursor: pointer; transition: opacity 0.2s; }
+.aq-btn:hover { opacity: 0.9; }
+.aq-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+/* Boton secundario (el mismo de Cancelar) */
+.aq-btn-sec { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: transparent; border: 0.5px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 10px 18px; font-size: 13px; color: #4a7fa8; cursor: pointer; transition: background 0.2s; }
+.aq-btn-sec:hover { background: rgba(255, 255, 255, 0.04); }
+
+/* Mensajes de resultado compartidos por los paneles de administracion */
+.msg-error { margin: 12px 0; padding: 10px 14px; border: 1px solid #e74c3c; border-radius: 8px; color: #ff7b6b; background: rgba(231, 76, 60, 0.1); font-size: 14px; }
+.msg-exito { margin: 12px 0; padding: 10px 14px; border: 1px solid #27ae60; border-radius: 8px; color: #5fd68a; background: rgba(39, 174, 96, 0.1); font-size: 14px; }

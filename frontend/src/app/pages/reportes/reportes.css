@@ -800,3 +800,32 @@
   border-radius: 8px;
   white-space: nowrap;
 }
+.periodo-bar { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.periodo-bar label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #94b5cc; }
+.tipos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.tipo-card { background: #112236; border: 0.5px solid rgba(255,255,255,0.06); border-top: 4px solid #1e90d6; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.tipo-card h3 { margin: 0; font-size: 15px; }
+.tipo-card p { margin: 0; font-size: 12px; color: #94b5cc; line-height: 1.45; flex: 1; }
+.btn-tipo { border: none; color: #fff; font-weight: 600; font-size: 13px; padding: 10px 18px; border-radius: 10px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: opacity 0.2s; }
+.btn-tipo:hover { opacity: 0.9; }
+.btn-tipo:disabled { opacity: .6; }
+.vista-reporte { border: 0.5px solid; border-radius: 12px; overflow: hidden; background: #112236; }
+.vista-banda { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 14px 18px; color: #fff; }
+.vista-banda strong { display: block; font-size: 17px; }
+.vista-banda small { opacity: .9; }
+.vista-acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.vista-acciones button { background: rgba(255,255,255,.18); color: #fff; border: 0.5px solid rgba(255,255,255,.5); border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+.vista-chips { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 18px; }
+.vista-chip { background: rgba(255,255,255,0.03); border-left: 4px solid; border-radius: 6px; padding: 8px 14px; min-width: 130px; }
+.vista-chip b { display: block; font-size: 20px; }
+.vista-chip span { font-size: 11px; color: #94b5cc; }
+.vista-tabla-wrap { overflow: auto; max-height: 420px; padding: 0 18px 18px; }
+.vista-tabla { width: 100%; border-collapse: collapse; font-size: 12px; color: #d6e6f2; }
+.vista-tabla th { color: #fff; text-align: left; padding: 8px; position: sticky; top: 0; }
+.vista-tabla td { padding: 7px 8px; border-bottom: 0.5px solid rgba(255,255,255,0.06); }
+
+.tipo-botones { display: flex; gap: 8px; }
+.tipo-botones .btn-tipo { flex: 1; padding: 10px 8px; }
+.completos { background: #112236; border: 0.5px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+.completos h3 { margin: 0 0 4px; font-size: 15px; color: #e8f4fd; font-family: 'Rajdhani', sans-serif; }
+.completos p { margin: 0 0 12px; font-size: 12px; color: #94b5cc; }

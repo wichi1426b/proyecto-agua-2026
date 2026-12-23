@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { WebsocketService } from '../services/websocket';
+import { ApiService } from '../services/api';
 
 @Component({
   selector: 'app-sidebar',
@@ -20,7 +21,12 @@ export class Sidebar implements OnInit, OnDestroy {
   constructor(
     public router: Router,
     private wsService: WebsocketService,
+    private api: ApiService,
   ) {}
+
+  nombreSistema = 'AquaMonitor';
+  private sonidoAlertas = true;
+  private ultimoTotalActivas: number | null = null;
 
   // Roles que pueden ver cada opcion (debe coincidir con data.roles de app.routes.ts)
   private readonly rolesPorItem: Record<string, string[]> = {
@@ -30,13 +36,12 @@ export class Sidebar implements OnInit, OnDestroy {
     'mi-domicilio': ['usuario'],
     'mis-notificaciones': ['usuario'],
     alertas: ['administrador', 'operador'],
+    prototipos: ['administrador', 'operador'],
     red: ['administrador', 'operador'],
     tanques: ['administrador', 'operador'],
     calidad: ['administrador', 'operador'],
     iot: ['administrador', 'operador'],
-    prediccion: ['administrador', 'operador'],
     reportes: ['administrador', 'operador'],
-    normativa: ['administrador', 'operador'],
     domicilios: ['administrador'],
     zonas: ['administrador'],
     usuarios: ['administrador'],
@@ -48,6 +53,8 @@ export class Sidebar implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const rol = localStorage.getItem('rol') || '';
+    this.cargarConfiguracionPublica();
+    if (rol === 'administrador' || rol === 'operador') this.vigilarAlertas();
     this.navVisible = this.navSections
       .map((seccion) => ({
         ...seccion,
@@ -73,6 +80,48 @@ export class Sidebar implements OnInit, OnDestroy {
     this.suscripciones.forEach(s => s.unsubscribe());
   }
 
+  /** Nombre del sistema y sonido: vienen de Configuracion */
+  private cargarConfiguracionPublica(): void {
+    this.api.getConfiguracionPublica().subscribe({
+      next: (c: any) => {
+        this.nombreSistema = c.nombreSistema || 'AquaMonitor';
+        this.sonidoAlertas = !!c.sonidoAlertas;
+        if (c.nombreSistema) document.title = c.nombreSistema;
+      },
+      error: () => {}
+    });
+  }
+
+  /** Cada 20 s revisa las alertas activas; si aumentan, suena un aviso (si esta activado) */
+  private vigilarAlertas(): void {
+    const revisar = () => this.api.getResumenAlertas().subscribe({
+      next: (r: any) => {
+        const total = r?.totalActivas ?? 0;
+        if (this.ultimoTotalActivas !== null && total > this.ultimoTotalActivas && this.sonidoAlertas) {
+          this.pitar();
+        }
+        this.ultimoTotalActivas = total;
+        this.alertasActivas = total;
+      },
+      error: () => {}
+    });
+    revisar();
+    const t = setInterval(revisar, 20000);
+    this.suscripciones.push({ unsubscribe: () => clearInterval(t) } as any);
+  }
+
+  private pitar(): void {
+    try {
+      const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.frequency.value = 880; gain.gain.value = 0.15;
+      osc.start(); osc.stop(ctx.currentTime + 0.35);
+    } catch { /* el navegador puede bloquear el audio sin interaccion previa */ }
+  }
+
   escucharAlertas(): void {
     // Actualizar contador de alertas en tiempo real via WebSocket
     this.suscripciones.push(
@@ -96,6 +145,7 @@ export class Sidebar implements OnInit, OnDestroy {
       sectionLabel: 'Principal',
       items: [
         { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', route: '/dashboard' },
+        { id: 'prototipos', label: 'Prototipos (simulación)', icon: 'iot', route: '/prototipos' },
         {
           id: 'alertas', label: 'Alertas y Notificaciones', icon: 'alertas',
           get badge() { return 0; },
@@ -112,13 +162,9 @@ export class Sidebar implements OnInit, OnDestroy {
       sectionLabel: 'Monitoreo en Tiempo Real',
       items: [
         {
-          id: 'red', label: 'Red Principal', icon: 'red',
+          id: 'red', label: 'Fugas y reparaciones', icon: 'red',
           children: [
-            { label: 'Estado de la red', route: '/red/estado' },
-            { label: 'Mapa geografico', route: '/red/mapa' },
-            { label: 'Zonas de distribucion', route: '/red/zonas' },
-            { label: 'Deteccion de fugas', route: '/red/fugas' },
-            { label: 'Presion y caudal', route: '/red/presion' },
+            { label: 'Fugas reportadas', route: '/red/fugas' },
           ]
         },
         {
@@ -136,7 +182,6 @@ export class Sidebar implements OnInit, OnDestroy {
             { label: 'Lectura de pH (PH-4502C)', route: '/calidad/ph' },
             { label: 'Turbidez y contaminantes', route: '/calidad/turbidez' },
             { label: 'Historial de calidad', route: '/calidad/historial' },
-            { label: 'Cumplimiento DS 24176', route: '/calidad/normativa' },
           ]
         },
         {
@@ -186,40 +231,14 @@ export class Sidebar implements OnInit, OnDestroy {
       ]
     },
     {
-      sectionLabel: 'Analitica e Inteligencia',
+      sectionLabel: 'Reportes',
       items: [
-        {
-          id: 'prediccion', label: 'Prediccion y Tendencias', icon: 'prediccion',
-          children: [
-            { label: 'Prediccion desabastecimiento', route: '/prediccion/desabasto' },
-            { label: 'Analisis de consumo', route: '/prediccion/consumo' },
-            { label: 'Zonas de riesgo', route: '/prediccion/riesgo' },
-            { label: 'Comportamiento hidrico', route: '/prediccion/comportamiento' },
-          ]
-        },
         {
           id: 'reportes', label: 'Reportes y Auditoria', icon: 'reportes',
           children: [
-            { label: 'Reportes de calidad', route: '/reportes/calidad' },
-            { label: 'Continuidad del servicio', route: '/reportes/continuidad' },
-            { label: 'Indicadores ISO 24510', route: '/reportes/iso24510' },
-            { label: 'Exportar datos', route: '/reportes/exportar' },
-          ]
-        }
-      ]
-    },
-    {
-      sectionLabel: 'Normativa y Cumplimiento',
-      items: [
-        {
-          id: 'normativa', label: 'Normativa / Estandares', icon: 'normativa',
-          children: [
-            { label: 'ISO 24512 — Reservorios', route: '/normativa/iso24512' },
-            { label: 'ISO 24510 — Calidad servicio', route: '/normativa/iso24510' },
-            { label: 'ISO 27001 — Seguridad', route: '/normativa/iso27001' },
-            { label: 'Ley 2066 — Continuidad', route: '/normativa/ley2066' },
-            { label: 'Ley 300 — Uso sostenible', route: '/normativa/ley300' },
-            { label: 'DS 24176 — Parametros', route: '/normativa/ds24176' },
+            { label: 'Reportes', route: '/reportes/calidad' },
+            { label: 'Auditoría del sistema', route: '/reportes/auditoria' },
+            { label: 'Datos sin asociar', route: '/reportes/integridad' },
           ]
         }
       ]

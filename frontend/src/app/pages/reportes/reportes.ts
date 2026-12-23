@@ -3,28 +3,21 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
+import { mensajeError } from '../../shared/mensaje-error';
 
-interface ReporteItem {
-  id: number;
-  titulo: string;
+interface TipoReporte {
+  id: string;
+  nombre: string;
+  color: string;
   descripcion: string;
-  tipo: 'calidad' | 'continuidad' | 'consumo' | 'incidentes' | 'normativa';
-  periodo: string;
-  generado: string;
-  generadoPor: string;
-  estado: 'disponible' | 'generando' | 'error';
-  tamanio: string;
 }
 
-interface IndicadorISO {
-  codigo: string;
-  nombre: string;
-  valor: number;
-  unidad: string;
-  meta: number;
-  cumple: boolean;
-  norma: string;
-  descripcion: string;
+interface ReporteVista {
+  tipo: TipoReporte;
+  resumen: { etiqueta: string; valor: string | number }[];
+  columnas: string[];
+  filas: (string | number)[][];
+  generado: string;
 }
 
 @Component({
@@ -36,11 +29,10 @@ interface IndicadorISO {
 })
 export class Reportes implements OnInit {
 
-  tabActual: 'reportes' | 'indicadores' | 'auditoria' | 'exportar' = 'reportes';
-  filtroTipo: 'todos' | 'calidad' | 'continuidad' | 'consumo' | 'incidentes' | 'normativa' = 'todos';
+  tabActual: 'reportes' | 'auditoria' | 'integridad' = 'reportes';
   busqueda = '';
-  periodoInicio = '2024-01-01';
-  periodoFin = '2024-12-31';
+  periodoInicio = `${new Date().getFullYear()}-01-01`;
+  periodoFin = new Date().toISOString().slice(0, 10);
   generando = false;
   cargandoAuditoria = false;
 
@@ -59,10 +51,11 @@ export class Reportes implements OnInit {
       const mapa: Record<string, any> = {
         'calidad': 'reportes',
         'continuidad': 'reportes',
-        'iso24510': 'indicadores',
-        'exportar': 'exportar',
+        'auditoria': 'auditoria',
+        'integridad': 'integridad',
       };
       if (mapa[sub]) this.tabActual = mapa[sub];
+      if (sub === 'integridad') this.cargarIntegridad();
     });
   }
 
@@ -91,133 +84,80 @@ export class Reportes implements OnInit {
     });
   }
 
-  reportes: ReporteItem[] = [
-    {
-      id: 1,
-      titulo: 'Reporte de Calidad del Agua — 2024',
-      descripcion: 'Analisis de pH, turbidez y cloro por zona y tanque — DS 24176',
-      tipo: 'calidad',
-      periodo: '2024',
-      generado: new Date().toLocaleDateString('es'),
-      generadoPor: 'Sistema automatico',
-      estado: 'disponible',
-      tamanio: '2.4 MB'
-    },
-    {
-      id: 2,
-      titulo: 'Continuidad del Suministro — 2024',
-      descripcion: 'Registro de interrupciones, duracion y zonas afectadas — Ley 2066',
-      tipo: 'continuidad',
-      periodo: '2024',
-      generado: new Date().toLocaleDateString('es'),
-      generadoPor: 'Admin Sistema',
-      estado: 'disponible',
-      tamanio: '1.8 MB'
-    },
-    {
-      id: 3,
-      titulo: 'Consumo por Zonas — 2024',
-      descripcion: 'Analisis de consumo hidrico por zona — Ley 300 Bolivia',
-      tipo: 'consumo',
-      periodo: '2024',
-      generado: new Date().toLocaleDateString('es'),
-      generadoPor: 'Sistema automatico',
-      estado: 'disponible',
-      tamanio: '3.1 MB'
-    },
-    {
-      id: 4,
-      titulo: 'Registro de Incidentes — 2024',
-      descripcion: 'Fugas detectadas, alertas criticas y tiempos de respuesta',
-      tipo: 'incidentes',
-      periodo: '2024',
-      generado: new Date().toLocaleDateString('es'),
-      generadoPor: 'Sistema automatico',
-      estado: 'disponible',
-      tamanio: '1.2 MB'
-    },
-    {
-      id: 5,
-      titulo: 'Cumplimiento Normativo — DS 24176',
-      descripcion: 'Verificacion de parametros de calidad segun normativa boliviana',
-      tipo: 'normativa',
-      periodo: '2024',
-      generado: new Date().toLocaleDateString('es'),
-      generadoPor: 'Admin Sistema',
-      estado: 'disponible',
-      tamanio: '4.2 MB'
-    },
-    {
-      id: 6,
-      titulo: 'Indicadores ISO 24510 — 2024',
-      descripcion: 'Evaluacion de calidad del servicio segun ISO 24510:2007',
-      tipo: 'normativa',
-      periodo: '2024',
-      generado: new Date().toLocaleDateString('es'),
-      generadoPor: 'Sistema automatico',
-      estado: 'disponible',
-      tamanio: '2.8 MB'
-    },
+  // Catalogo de reportes: cada tipo tiene su propio color (se usa igual en
+  // pantalla, en la vista previa y en el PDF impreso).
+  tiposCatalogo: TipoReporte[] = [
+    { id: 'tanques', nombre: 'Tanques y niveles', color: '#1e90d6',
+      descripcion: 'Tanques registrados, cuantos se crearon en el periodo y su nivel actual.' },
+    { id: 'calidad', nombre: 'Calidad del agua', color: '#27ae60',
+      descripcion: 'Mediciones de pH, turbidez, cloro y temperatura con su veredicto.' },
+    { id: 'usuarios', nombre: 'Usuarios y registros', color: '#f39c12',
+      descripcion: 'Nuevos usuarios registrados, por rol, y cuentas pendientes de aprobacion.' },
+    { id: 'domicilios', nombre: 'Domicilios e instalaciones', color: '#9b59b6',
+      descripcion: 'Domicilios por estado de instalacion y tanque asignado.' },
+    { id: 'alertas', nombre: 'Alertas y notificaciones', color: '#e74c3c',
+      descripcion: 'Alertas generadas por tipo y categoria, activas y atendidas.' },
+    { id: 'fugas', nombre: 'Fugas y reparaciones', color: '#16a085',
+      descripcion: 'Fugas reportadas, su gravedad y estado de reparacion.' },
   ];
 
-  indicadoresISO: IndicadorISO[] = [
-    {
-      codigo: 'ISO-24510-C1',
-      nombre: 'Continuidad del suministro',
-      valor: 94.2, unidad: '%', meta: 95, cumple: false,
-      norma: 'ISO 24510 / Ley 2066',
-      descripcion: 'Porcentaje de horas con suministro activo sobre el total del periodo'
-    },
-    {
-      codigo: 'ISO-24510-C2',
-      nombre: 'Presion de servicio adecuada',
-      valor: 87.5, unidad: '%', meta: 85, cumple: true,
-      norma: 'ISO 24510',
-      descripcion: 'Porcentaje de puntos de la red con presion dentro del rango optimo'
-    },
-    {
-      codigo: 'ISO-24510-C3',
-      nombre: 'Cobertura de red',
-      valor: 76.4, unidad: '%', meta: 80, cumple: false,
-      norma: 'ISO 24510 / Ley 2066',
-      descripcion: 'Porcentaje de domicilios con acceso al servicio de agua potable'
-    },
-    {
-      codigo: 'ISO-24510-C4',
-      nombre: 'Tiempo de respuesta ante incidentes',
-      valor: 2.8, unidad: 'horas', meta: 4, cumple: true,
-      norma: 'ISO 24510',
-      descripcion: 'Tiempo promedio desde deteccion hasta atencion de incidentes'
-    },
-    {
-      codigo: 'DS24176-PH',
-      nombre: 'pH dentro del rango',
-      valor: 78.6, unidad: '%', meta: 100, cumple: false,
-      norma: 'DS 24176',
-      descripcion: 'Porcentaje de mediciones de pH dentro del rango 6.5-8.5'
-    },
-    {
-      codigo: 'DS24176-TRB',
-      nombre: 'Turbidez dentro del rango',
-      valor: 91.4, unidad: '%', meta: 95, cumple: false,
-      norma: 'DS 24176',
-      descripcion: 'Porcentaje de mediciones de turbidez menor a 5 NTU'
-    },
-    {
-      codigo: 'LEY300-CON',
-      nombre: 'Uso sostenible del agua',
-      valor: 88.2, unidad: '%', meta: 90, cumple: false,
-      norma: 'Ley 300',
-      descripcion: 'Porcentaje de zonas con consumo dentro del limite sostenible'
-    },
-    {
-      codigo: 'ISO24512-NVL',
-      nombre: 'Nivel promedio de reservorios',
-      valor: 44, unidad: '%', meta: 60, cumple: false,
-      norma: 'ISO 24512',
-      descripcion: 'Nivel promedio de agua en todos los tanques de la red'
-    },
-  ];
+  vista: ReporteVista | null = null;
+  cargandoVista = false;
+
+  /** Datos reales del reporte: los arma el backend (el mismo origen que el PDF y el Excel) */
+  async construirReporte(tipoId: string): Promise<ReporteVista> {
+    const tipo = this.tiposCatalogo.find(t => t.id === tipoId)!;
+    const d: any = await this.apiService.getDatosReporte(tipoId, this.periodoInicio, this.periodoFin);
+    return { tipo, resumen: d.resumen, columnas: d.columnas, filas: d.filas, generado: d.generado };
+  }
+
+  async verReporte(tipoId: string): Promise<void> {
+    this.cargandoVista = true;
+    this.avisar('', '');
+    try {
+      this.vista = await this.construirReporte(tipoId);
+    } catch (e: any) {
+      this.avisar('', mensajeError(e, 'No se pudo generar el reporte.'));
+    } finally {
+      this.cargandoVista = false;
+    }
+  }
+
+  cerrarVista(): void { this.vista = null; }
+
+  descargarVistaCSV(): void {
+    if (!this.vista) return;
+    const v = this.vista;
+    const celda = (x: any) => `"${String(x ?? '').replace(/"/g, '""')}"`;
+    const texto = [v.columnas.map(celda).join(','), ...v.filas.map(f => f.map(celda).join(','))].join('\n');
+    this.descargarTexto(texto, `reporte-${v.tipo.id}-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
+  }
+
+  descargarVistaJSON(): void {
+    if (!this.vista) return;
+    const v = this.vista;
+    const objetos = v.filas.map(f => Object.fromEntries(v.columnas.map((c, i) => [c, f[i]])));
+    this.descargarTexto(JSON.stringify({ reporte: v.tipo.nombre, generado: v.generado, resumen: v.resumen, datos: objetos }, null, 2),
+      `reporte-${v.tipo.id}-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+  }
+
+  /** PDF y Excel los genera el backend, con el estilo de reporte de siempre (caratula y tablas de color) */
+  async descargarVistaPDF(): Promise<void> { await this.bajar('pdf'); }
+  async descargarVistaExcel(): Promise<void> { await this.bajar('excel'); }
+
+  async bajarTipo(tipoId: string, formato: 'pdf' | 'excel'): Promise<void> { await this.bajar(formato, tipoId); }
+
+  private async bajar(formato: 'pdf' | 'excel', tipoId?: string): Promise<void> {
+    const id = tipoId || this.vista?.tipo.id;
+    if (!id) return;
+    try {
+      this.avisar('', '');
+      await this.apiService.descargarReporteTipo(id, formato, this.periodoInicio, this.periodoFin);
+      this.avisar(`Reporte descargado (${formato === 'pdf' ? 'PDF' : 'Excel'}).`, '');
+    } catch (e: any) {
+      this.avisar('', e?.message || 'No se pudo generar el reporte.');
+    }
+  }
 
   formatosExportar = [
     { id: 'pdf', nombre: 'PDF', descripcion: 'Reporte formateado para impresion' },
@@ -226,100 +166,116 @@ export class Reportes implements OnInit {
     { id: 'json', nombre: 'JSON', descripcion: 'Datos estructurados para API' },
   ];
 
-  tiposReporte = [
-    { id: 'calidad', nombre: 'Calidad del Agua' },
-    { id: 'continuidad', nombre: 'Continuidad del Suministro' },
-    { id: 'consumo', nombre: 'Consumo por Zonas' },
-    { id: 'incidentes', nombre: 'Registro de Incidentes' },
-    { id: 'normativa', nombre: 'Cumplimiento Normativo' },
-    { id: 'auditoria', nombre: 'Auditoria del Sistema' },
-  ];
+  get tiposReporte() { return this.tiposCatalogo; }
 
   tipoReporteSeleccionado = 'calidad';
   formatoSeleccionado = 'pdf';
 
-  get reportesFiltrados(): ReporteItem[] {
-    return this.reportes.filter(r => {
-      const coincideTipo = this.filtroTipo === 'todos' || r.tipo === this.filtroTipo;
-      const coincideBusqueda = !this.busqueda ||
-        r.titulo.toLowerCase().includes(this.busqueda.toLowerCase()) ||
-        r.descripcion.toLowerCase().includes(this.busqueda.toLowerCase());
-      return coincideTipo && coincideBusqueda;
+  // ---- Datos sin asociar / huerfanos ----
+  integridad: any = null;
+  cargandoIntegridad = false;
+  limpiando = false;
+  errorIntegridad = '';
+  exitoIntegridad = '';
+
+  abrirIntegridad(): void {
+    this.tabActual = 'integridad';
+    this.cargarIntegridad();
+  }
+
+  cargarIntegridad(): void {
+    this.cargandoIntegridad = true;
+    this.errorIntegridad = '';
+    this.apiService.getReporteIntegridad().subscribe({
+      next: (r) => { this.integridad = r; this.cargandoIntegridad = false; },
+      error: (err) => {
+        this.errorIntegridad = mensajeError(err, 'No se pudo generar el reporte.');
+        this.cargandoIntegridad = false;
+      }
     });
   }
 
-  get indicadoresCumplidos(): number {
-    return this.indicadoresISO.filter(i => i.cumple).length;
+  limpiarIntegridad(): void {
+    if (!confirm('Se borrarán las mediciones, lecturas y avisos que ya no tienen tanque o usuario, y se desvincularán los dispositivos y domicilios afectados. ¿Continuar?')) return;
+    this.limpiando = true;
+    this.errorIntegridad = '';
+    this.apiService.limpiarIntegridad().subscribe({
+      next: (r) => {
+        const e = r.eliminadas, d = r.desvinculados;
+        this.exitoIntegridad = `Limpieza hecha: ${e.mediciones} mediciones, ${e.lecturas} lecturas, ${e.avisos} avisos y ${e.preferencias} preferencias eliminados; ${d.dispositivos} dispositivos y ${d.domicilios} domicilios desvinculados.`;
+        this.limpiando = false;
+        this.cargarIntegridad();
+      },
+      error: (err) => {
+        this.errorIntegridad = mensajeError(err, 'No se pudo limpiar.');
+        this.limpiando = false;
+      }
+    });
   }
 
-  get indicadoresTotal(): number {
-    return this.indicadoresISO.length;
+  errorReporte = '';
+  exitoReporte = '';
+
+  private avisar(exito: string, error: string): void {
+    this.exitoReporte = exito;
+    this.errorReporte = error;
+    if (exito) setTimeout(() => (this.exitoReporte = ''), 5000);
   }
 
-  get porcentajeCumplimiento(): number {
-    return Math.round((this.indicadoresCumplidos / this.indicadoresTotal) * 100);
+  private descargarTexto(contenido: string, nombre: string, mime: string): void {
+    const blob = new Blob(['\ufeff' + contenido], { type: mime + ';charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = nombre;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
-  generarReporte(): void {
+  private aCSV(filas: any[]): string {
+    if (!filas.length) return '';
+    const cols = Object.keys(filas[0]).filter(c => typeof filas[0][c] !== 'object' || filas[0][c] === null);
+    const celda = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    return [cols.join(','), ...filas.map(f => cols.map(c => celda(f[c])).join(','))].join('\n');
+  }
+
+  async generarReporte(): Promise<void> {
+    if (this.periodoInicio && this.periodoFin && this.periodoInicio > this.periodoFin) {
+      this.avisar('', 'La fecha de inicio no puede ser posterior a la fecha de fin.');
+      return;
+    }
     this.generando = true;
-    setTimeout(() => {
-      const nuevo: ReporteItem = {
-        id: this.reportes.length + 1,
-        titulo: `Reporte de ${this.tiposReporte.find(
-          t => t.id === this.tipoReporteSeleccionado)?.nombre} — Generado`,
-        descripcion: `Periodo: ${this.periodoInicio} al ${this.periodoFin}`,
-        tipo: this.tipoReporteSeleccionado as any,
-        periodo: `${this.periodoInicio} — ${this.periodoFin}`,
-        generado: new Date().toLocaleDateString('es'),
-        generadoPor: 'Administrador',
-        estado: 'disponible',
-        tamanio: '1.5 MB'
-      };
-      this.reportes.unshift(nuevo);
+    this.avisar('', '');
+    const tipo = this.tipoReporteSeleccionado;
+    const formato = this.formatoSeleccionado;
+    try {
+      if (formato === 'pdf' || formato === 'excel') {
+        await this.bajar(formato, tipo);
+        return;
+      }
+      this.vista = await this.construirReporte(tipo);
+      if (formato === 'csv') this.descargarVistaCSV();
+      else this.descargarVistaJSON();
+      this.avisar(`Reporte "${this.vista.tipo.nombre}" generado (${formato.toUpperCase()}).`, '');
+    } catch (e: any) {
+      this.avisar('', mensajeError(e, 'No se pudo generar el reporte.'));
+    } finally {
       this.generando = false;
-      this.tabActual = 'reportes';
-    }, 1500);
-  }
-
-  descargarReporte(reporte: ReporteItem): void {
-    switch (reporte.tipo) {
-      case 'calidad':
-        this.apiService.descargarPDFCalidad();
-        break;
-      case 'incidentes':
-        this.apiService.descargarExcelAlertas();
-        break;
-      default:
-        this.apiService.descargarPDFGeneral();
     }
   }
 
-  descargarPDF(): void { this.apiService.descargarPDFGeneral(); }
-  descargarExcel(): void { this.apiService.descargarExcelGeneral(); }
-  descargarPDFCalidad(): void { this.apiService.descargarPDFCalidad(); }
-  descargarExcelAlertas(): void { this.apiService.descargarExcelAlertas(); }
-
-  getTipoColor(tipo: string): string {
-    const colores: Record<string, string> = {
-      calidad: '#27ae60',
-      continuidad: '#1e90d6',
-      consumo: '#f39c12',
-      incidentes: '#e74c3c',
-      normativa: '#9b59b6',
-    };
-    return colores[tipo] || '#94b5cc';
+  private async descargar(accion: Promise<void>): Promise<void> {
+    try {
+      this.avisar('', '');
+      await accion;
+    } catch (e: any) {
+      this.avisar('', e?.message || 'No se pudo descargar el archivo.');
+    }
   }
 
-  getTipoLabel(tipo: string): string {
-    const labels: Record<string, string> = {
-      calidad: 'Calidad',
-      continuidad: 'Continuidad',
-      consumo: 'Consumo',
-      incidentes: 'Incidentes',
-      normativa: 'Normativa',
-    };
-    return labels[tipo] || tipo;
-  }
+  descargarPDF(): void { this.descargar(this.apiService.descargarPDFGeneral()); }
+  descargarExcel(): void { this.descargar(this.apiService.descargarExcelGeneral()); }
+  descargarPDFCalidad(): void { this.descargar(this.apiService.descargarPDFCalidad()); }
+  descargarExcelAlertas(): void { this.descargar(this.apiService.descargarExcelAlertas()); }
 
   getRolColor(rol: string): string {
     const colores: Record<string, string> = {
@@ -351,7 +307,4 @@ export class Reportes implements OnInit {
     return colores[accion] || '#94b5cc';
   }
 
-  getIndicadorBarra(valor: number, meta: number): number {
-    return Math.min((valor / meta) * 100, 100);
-  }
 }

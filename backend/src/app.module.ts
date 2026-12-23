@@ -17,6 +17,8 @@ import { AuditoriaModule } from './auditoria/auditoria.module';
 import { ConfiguracionModule } from './configuracion/configuracion.module';
 import { SerialModule } from './serial/serial.module';
 import { ClienteModule } from './cliente/cliente.module';
+import { IntegridadModule } from './integridad/integridad.module';
+import { SimulacionModule } from './simulacion/simulacion.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
@@ -66,6 +68,8 @@ import { AppService } from './app.service';
     ConfiguracionModule,
     SerialModule,
     ClienteModule,
+    IntegridadModule,
+    SimulacionModule,
   ],
   controllers: [AppController], // expone /api/health
   providers: [AppService],

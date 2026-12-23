@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { AlertasService } from './alertas.service';
 import { CrearAlertaDto } from './dto/crear-alerta.dto';
+import { AtenderAlertaDto } from './dto/atender-alerta.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -57,15 +58,22 @@ export class AlertasController {
   @Roles(RolUsuario.ADMINISTRADOR, RolUsuario.OPERADOR)
   atender(
     @Param('id', ParseIntPipe) id: number,
-    @Request() req: any
+    @Request() req: any,
+    @Body() dto: AtenderAlertaDto,
   ) {
-    return this.alertasService.atender(id, req.user.nombre);
+    return this.alertasService.atender(id, req.user.nombre, dto);
   }
 
   @Patch('atender-todas')
   @Roles(RolUsuario.ADMINISTRADOR, RolUsuario.OPERADOR)
   atenderTodas(@Request() req: any) {
     return this.alertasService.atenderTodas(req.user.nombre);
+  }
+
+  @Delete('limpiar/:modo')
+  @Roles(RolUsuario.ADMINISTRADOR)
+  limpiar(@Param('modo') modo: string) {
+    return this.alertasService.limpiar(modo === 'todas' ? 'todas' : 'atendidas');
   }
 
   @Delete(':id')

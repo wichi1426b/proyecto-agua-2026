@@ -1,0 +1,57 @@
+<div class="proto-page">
+  <div class="proto-header">
+    <div>
+      <h1>Prototipos simulados</h1>
+      <p>Panel de demostración: 10 tanques ficticios con lecturas de nivel y pH que cambian solas,
+        para mostrar el sistema sin necesitar los Arduino. Los datos son simulados.</p>
+    </div>
+    <div class="proto-botones">
+      <button class="btn-p principal" (click)="accion('iniciar')" [disabled]="cargando || estado.activa">▶ Iniciar simulación</button>
+      <button class="btn-p" (click)="accion('detener')" [disabled]="cargando || !estado.activa">■ Detener</button>
+      <button class="btn-p peligro" (click)="accion('eliminar')" [disabled]="cargando || !estado.tanques.length"
+        *ngIf="rol === 'administrador'">Eliminar prototipos</button>
+    </div>
+  </div>
+
+  <div class="msg-error" *ngIf="error">{{ error }}</div>
+  <div class="msg-exito" *ngIf="mensaje">{{ mensaje }}</div>
+
+  <div class="proto-resumen" *ngIf="estado.tanques.length">
+    <span class="chip" [class.activa]="estado.activa">{{ estado.activa ? '● Simulando (cada ' + estado.intervaloSegundos + ' s)' : '○ Detenida' }}</span>
+    <span class="chip" style="color:#27ae60">{{ contadores['ok'] }} normales</span>
+    <span class="chip" style="color:#f39c12">{{ contadores['advertencia'] }} en advertencia</span>
+    <span class="chip" style="color:#e74c3c">{{ contadores['critico'] }} críticos</span>
+  </div>
+
+  <p class="vacio" *ngIf="!estado.tanques.length">
+    Aún no hay prototipos. Pulsa <b>Iniciar simulación</b> para crear los 10 tanques de prueba
+    (5 normales, 2 en advertencia y 3 críticos). Aparecerán también en Tanques y generarán alertas para el personal.
+    Los clientes solo reciben correos si asignas un prototipo a su domicilio.
+  </p>
+
+  <div class="proto-grid">
+    <div class="proto-card" *ngFor="let t of estado.tanques" [style.border-color]="color(t.general)">
+      <div class="proto-top">
+        <b>{{ t.nombre }}</b>
+        <span class="badge" [style.background]="color(t.general) + '22'" [style.color]="color(t.general)">{{ etiqueta(t.general) }}</span>
+      </div>
+      <div class="zona">{{ t.zona }}</div>
+
+      <div class="fila"><span>Nivel de agua</span><b [style.color]="color(t.nivelActual >= 50 ? 'ok' : t.nivelActual >= 25 ? 'advertencia' : 'critico')">{{ t.nivelActual }} %</b></div>
+      <div class="barra"><div class="relleno" [style.width.%]="t.nivelActual"
+        [style.background]="color(t.nivelActual >= 50 ? 'ok' : t.nivelActual >= 25 ? 'advertencia' : 'critico')"></div></div>
+
+      <div class="fila"><span>pH</span>
+        <b [style.color]="color(t.ph < 6.5 || t.ph > 8.5 ? 'critico' : (t.ph < 6.8 || t.ph > 8.2 ? 'advertencia' : 'ok'))">{{ t.ph }}</b></div>
+
+      <div class="fila peq"><span>Última lectura</span><span>{{ t.ultimaLectura ? (t.ultimaLectura | date:'HH:mm:ss') : '—' }}</span></div>
+
+      <div class="forzar">
+        <span>Forzar:</span>
+        <button (click)="forzar(t, 'ok')" [class.sel]="t.escenario === 'ok'">Normal</button>
+        <button (click)="forzar(t, 'advertencia')" [class.sel]="t.escenario === 'advertencia'">Adv.</button>
+        <button (click)="forzar(t, 'critico')" [class.sel]="t.escenario === 'critico'">Crítico</button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -301,6 +301,61 @@
           </div>
         </div>
 
+        <!-- CICLO DE INSTALACION -->
+        <div class="instal-box">
+          <h4>Estado de la instalación</h4>
+          <div class="instal-pasos">
+            <div class="paso" [class.hecho]="['pendiente','instalado','activo'].includes(domicilioDetalle.estado)">
+              <b>1</b><span>Solicitud<br/>recibida</span></div>
+            <div class="paso" [class.hecho]="['instalado','activo'].includes(domicilioDetalle.estado)">
+              <b>2</b><span>Dispositivo<br/>instalado</span></div>
+            <div class="paso" [class.hecho]="domicilioDetalle.estado === 'activo'">
+              <b>3</b><span>Activo<br/>(con lecturas)</span></div>
+          </div>
+          <p class="instal-ayuda" *ngIf="domicilioDetalle.estado === 'pendiente'">
+            Falta coordinar con el cliente la visita del personal técnico para instalar el dispositivo.
+            Cuando esté instalado, asigna su tanque (Editar domicilio) y marca el paso 2.
+          </p>
+          <p class="instal-ayuda" *ngIf="domicilioDetalle.estado === 'instalado'">
+            Dispositivo instalado. Cuando el tanque ya envíe lecturas, activa el servicio.
+          </p>
+          <div class="instal-botones">
+            <button *ngIf="domicilioDetalle.estado === 'pendiente'" class="btn-instal"
+              [disabled]="!domicilioDetalle.tanqueAsignado" (click)="cambiarEstado('instalado')">
+              Marcar como instalado
+            </button>
+            <button *ngIf="domicilioDetalle.estado === 'instalado'" class="btn-instal"
+              (click)="cambiarEstado('activo')">Activar servicio</button>
+            <button *ngIf="domicilioDetalle.estado === 'activo'" class="btn-instal btn-instal-sec"
+              (click)="cambiarEstado('inactivo')">Suspender</button>
+            <button *ngIf="domicilioDetalle.estado === 'inactivo'" class="btn-instal"
+              (click)="cambiarEstado('activo')">Reactivar</button>
+          </div>
+          <small *ngIf="domicilioDetalle.estado === 'pendiente' && !domicilioDetalle.tanqueAsignado" class="instal-ayuda">
+            Aún no tiene tanque asignado.
+          </small>
+          <div class="msg-exito" *ngIf="instalacionMsg">{{ instalacionMsg }}</div>
+          <div class="msg-error" *ngIf="instalacionError">{{ instalacionError }}</div>
+        </div>
+
+        <!-- AGUA DEL TANQUE ASIGNADO -->
+        <div class="instal-box" *ngIf="aguaTanques.length">
+          <h4>Agua de {{ aguaTanques.length > 1 ? 'los ' + aguaTanques.length + ' tanques' : 'el tanque' }} del domicilio</h4>
+          <div *ngFor="let t of aguaTanques" style="margin-bottom:10px">
+            <p class="instal-ayuda"><b>{{ t.nombre }}</b> — nivel {{ t.nivel }} %</p>
+            <div *ngIf="t.calidad; else sinCalidad" class="calidad-mini">
+              <span>pH <b>{{ t.calidad.ph ?? '—' }}</b></span>
+              <span>Turbidez <b>{{ t.calidad.turbidez ?? '—' }}</b></span>
+              <span>Cloro <b>{{ t.calidad.cloro ?? '—' }}</b></span>
+              <span>Temp. <b>{{ t.calidad.temperatura ?? '—' }}</b></span>
+              <span>Estado <b>{{ t.calidad.estado }}</b></span>
+            </div>
+            <ng-template #sinCalidad>
+              <p class="instal-ayuda">Sin mediciones de calidad todavía.</p>
+            </ng-template>
+          </div>
+        </div>
+
         <div class="detalle-acciones">
           <button class="btn-editar-detalle"
             (click)="abrirFormulario(domicilioDetalle)">
@@ -324,15 +379,40 @@
     </div>
 
     <div class="form-grid">
+      <div class="form-grupo form-grupo-full">
+        <label class="form-label">Cliente *</label>
+        <div class="tanque-buscador">
+          <div class="tanque-elegido" *ngIf="clienteElegido as c">
+            <span>{{ c.nombre }} {{ c.apellido }} — {{ c.email }}</span>
+            <button type="button" class="tanque-quitar" (click)="quitarCliente()"
+              title="Cambiar cliente">&times;</button>
+          </div>
+          <input type="text" class="form-input" *ngIf="!clienteElegido"
+            placeholder="Escribe el nombre, apellido o correo del cliente para buscarlo..."
+            [(ngModel)]="busquedaCliente" name="busquedaCliente" autocomplete="off"
+            (focus)="mostrarListaClientes = true" (input)="mostrarListaClientes = true"
+            (blur)="cerrarListaClientes()"/>
+          <div class="tanque-lista" *ngIf="mostrarListaClientes && !clienteElegido">
+            <div class="tanque-opcion" *ngFor="let c of clientesBusqueda" (mousedown)="elegirCliente(c)">
+              {{ c.nombre }} {{ c.apellido }}
+              <small>{{ c.email }}</small>
+            </div>
+            <div class="tanque-vacio" *ngIf="clientesBusqueda.length === 0">
+              No hay clientes que coincidan. Crea su cuenta primero en Usuarios.
+            </div>
+          </div>
+          <small style="color:#94b5cc">Solo aparecen cuentas de tipo cliente. Al elegirlo se completan sus datos.</small>
+        </div>
+      </div>
       <div class="form-grupo">
         <label class="form-label">Nombre *</label>
-        <input type="text" class="form-input" placeholder="Juan"
-          [(ngModel)]="formulario.nombre"/>
+        <input type="text" class="form-input" placeholder="Se completa al elegir el cliente"
+          [(ngModel)]="formulario.nombre" [readOnly]="!!formulario.usuarioId"/>
       </div>
       <div class="form-grupo">
         <label class="form-label">Apellido *</label>
-        <input type="text" class="form-input" placeholder="Mamani"
-          [(ngModel)]="formulario.apellido"/>
+        <input type="text" class="form-input" placeholder="Se completa al elegir el cliente"
+          [(ngModel)]="formulario.apellido" [readOnly]="!!formulario.usuarioId"/>
       </div>
       <div class="form-grupo">
         <label class="form-label">Carnet de Identidad *</label>
@@ -346,8 +426,8 @@
       </div>
       <div class="form-grupo">
         <label class="form-label">Correo electrónico</label>
-        <input type="email" class="form-input" placeholder="correo@gmail.com"
-          [(ngModel)]="formulario.email"/>
+        <input type="email" class="form-input" placeholder="Se completa al elegir el cliente"
+          [(ngModel)]="formulario.email" [readOnly]="!!formulario.usuarioId"/>
       </div>
       <div class="form-grupo">
         <label class="form-label">Zona *</label>
@@ -373,9 +453,40 @@
       </div>
       <div class="form-grupo">
         <label class="form-label">Tanque asignado</label>
-        <input type="text" class="form-input"
-          placeholder="Nombre del tanque asignado"
-          [(ngModel)]="formulario.tanqueAsignado"/>
+        <div class="tanque-buscador">
+          <div class="tanque-elegido" *ngFor="let n of tanquesDelForm">
+            <span>{{ n }}</span>
+            <button type="button" class="tanque-quitar" (click)="quitarTanque(n)"
+              title="Quitar tanque">&times;</button>
+          </div>
+          <input type="text" class="form-input"
+            [placeholder]="tanquesDelForm.length ? 'Agregar otro tanque: escribe para buscar...' : 'Escribe para buscar un tanque...'"
+            [(ngModel)]="busquedaTanque" name="busquedaTanque" autocomplete="off"
+            (focus)="mostrarListaTanques = true"
+            (input)="mostrarListaTanques = true"
+            (blur)="cerrarListaTanques()"/>
+          <div class="tanque-lista" *ngIf="mostrarListaTanques">
+            <div class="tanque-opcion" *ngFor="let t of tanquesBusqueda"
+              (mousedown)="elegirTanque(t)">
+              {{ t.nombre }}
+              <small>{{ t.tipo === 'principal' ? 'Principal' : 'Domiciliario' }} · {{ t.zona }}</small>
+            </div>
+            <div class="tanque-vacio" *ngIf="tanquesBusqueda.length === 0">
+              No hay tanques libres que coincidan
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="form-grupo" *ngIf="!modoEdicion">
+        <label class="form-label">
+          <input type="checkbox" [(ngModel)]="variosTanques" name="variosTanques"/>
+          Este domicilio tiene varios tanques (hotel, edificio...)
+        </label>
+        <div *ngIf="variosTanques">
+          <input type="number" class="form-input" min="1" max="20" [(ngModel)]="cantidadTanques" name="cantidadTanques"/>
+          <small style="color:#94b5cc">¿Cuántos tanques tiene? Se crearán esos tanques nuevos en la zona elegida
+            y quedarán asignados a este domicilio (nivel inicial 75 % hasta que su sensor envíe lecturas).</small>
+        </div>
       </div>
       <div class="form-grupo form-grupo-full">
         <label class="form-label">
@@ -396,9 +507,11 @@
       </div>
     </div>
 
+    <div class="msg-error" *ngIf="error">{{ error }}</div>
+
     <div class="form-acciones">
       <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
-      <button class="btn-guardar" (click)="guardarDomicilio()">
+      <button class="btn-guardar" (click)="guardarDomicilio()" [disabled]="cargando">
         <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
           <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"
             stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>

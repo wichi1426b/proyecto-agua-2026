@@ -3,6 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService } from '../../shared/services/api';
+import { WebsocketService } from '../../shared/services/websocket';
+import { mensajeError } from '../../shared/mensaje-error';
+import {
+  validarNombrePropio, validarCI, validarTelefono, validarEmail,
+  validarDireccion, validarPassword, fuerzaPassword
+} from '../../shared/validaciones';
 import * as L from 'leaflet';
 
 // Fix iconos Leaflet con Angular
@@ -38,8 +44,15 @@ export class Registro implements AfterViewInit, OnDestroy {
   email = '';
   password = '';
   confirmarPassword = '';
-  codigoInvitacion = '';
   mostrarPassword = false;
+
+  // Camino rapido: ya tengo un codigo personal (me lo dio el administrador)
+  tengoCodigo = false;
+  codigoAcceso = '';
+  codigoValidado: { nombre: string; email: string; yaActivada: boolean } | null = null;
+  passwordCodigo = '';
+  confirmarPasswordCodigo = '';
+  codigoPersonal = ''; // el codigo propio que se muestra al terminar el registro
 
   // Paso 2
   zona = '';
@@ -68,6 +81,7 @@ export class Registro implements AfterViewInit, OnDestroy {
     private router: Router,
     private apiService: ApiService,
     private cdr: ChangeDetectorRef,
+    private wsService: WebsocketService,
   ) {}
 
   ngAfterViewInit(): void {
@@ -137,28 +151,48 @@ export class Registro implements AfterViewInit, OnDestroy {
     }
   }
 
+  // ---- Validaciones del paso 1 (se muestran bajo cada campo) ----
+  intento1 = false;
+
+  get errores1(): Record<string, string> {
+    return {
+      nombre: validarNombrePropio(this.nombre, 'El nombre'),
+      apellido: validarNombrePropio(this.apellido, 'El apellido'),
+      ci: validarCI(this.ci),
+      telefono: validarTelefono(this.telefono),
+      email: validarEmail(this.email),
+      password: validarPassword(this.password),
+      confirmar: !this.confirmarPassword
+        ? 'Confirma tu contraseña.'
+        : (this.password !== this.confirmarPassword ? 'Las contraseñas no coinciden.' : ''),
+    };
+  }
+
+  get fuerza() { return fuerzaPassword(this.password); }
+  get fuerzaCodigo() { return fuerzaPassword(this.passwordCodigo); }
+
+  get errorDireccion(): string { return validarDireccion(this.direccion); }
+
   siguientePaso(): void {
     this.error = '';
 
     if (this.paso === 1) {
-      if (!this.nombre || !this.apellido || !this.ci || !this.email || !this.password) {
-        this.error = 'Por favor completa todos los campos obligatorios.';
-        return;
-      }
-      if (this.password !== this.confirmarPassword) {
-        this.error = 'Las contraseñas no coinciden.';
-        return;
-      }
-      if (this.password.length < 6) {
-        this.error = 'La contraseña debe tener al menos 6 caracteres.';
+      this.intento1 = true;
+      const primero = Object.values(this.errores1).find((m) => m);
+      if (primero) {
+        this.error = 'Revisa los campos marcados: ' + primero;
         return;
       }
       this.paso = 2;
       setTimeout(() => this.iniciarMapa(), 300);
 
     } else if (this.paso === 2) {
-      if (!this.zona || !this.direccion) {
-        this.error = 'Por favor selecciona tu zona e ingresa tu dirección.';
+      if (!this.zona) {
+        this.error = 'Por favor selecciona tu zona.';
+        return;
+      }
+      if (this.errorDireccion) {
+        this.error = this.errorDireccion;
         return;
       }
       if (!this.latitud || !this.longitud) {
@@ -198,12 +232,12 @@ export class Registro implements AfterViewInit, OnDestroy {
       direccion: this.direccion,
       latitud: this.latitud ?? undefined,
       longitud: this.longitud ?? undefined,
-      codigoInvitacion: this.codigoInvitacion.trim() || undefined,
     };
 
     this.apiService.registro(datos).subscribe({
-      next: () => {
+      next: (res: any) => {
         this.cargando = false;
+        this.codigoPersonal = res?.codigoAcceso || '';
         this.paso = 4;
         this.cdr.markForCheck();
       },
@@ -212,6 +246,62 @@ export class Registro implements AfterViewInit, OnDestroy {
         this.error = err.status === 0
           ? 'No se pudo conectar con el servidor.'
           : (Array.isArray(msg) ? msg.join('. ') : (msg || 'No se pudo completar el registro.'));
+        this.cargando = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  cambiarModoCodigo(): void {
+    this.error = '';
+    this.codigoValidado = null;
+    if (this.tengoCodigo) this.destruirMapa();
+  }
+
+  validarCodigo(): void {
+    if (!this.codigoAcceso.trim()) {
+      this.error = 'Escribe tu codigo de acceso.';
+      return;
+    }
+    this.cargando = true;
+    this.error = '';
+    this.apiService.validarCodigoAcceso(this.codigoAcceso).subscribe({
+      next: (r) => {
+        this.cargando = false;
+        if (r.yaActivada) {
+          this.error = 'Esta cuenta ya fue activada. Inicia sesion con tu correo y contrasena.';
+        } else {
+          this.codigoValidado = r;
+        }
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.error = mensajeError(err, 'No se pudo validar el codigo.');
+        this.cargando = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  entrarConCodigo(): void {
+    const errPw = validarPassword(this.passwordCodigo);
+    if (errPw) {
+      this.error = errPw;
+      return;
+    }
+    if (this.passwordCodigo !== this.confirmarPasswordCodigo) {
+      this.error = 'Las contrasenas no coinciden.';
+      return;
+    }
+    this.cargando = true;
+    this.error = '';
+    this.apiService.activarConCodigo(this.codigoAcceso, this.passwordCodigo).subscribe({
+      next: () => {
+        this.wsService.conectar();
+        this.router.navigate(['/dashboard']);
+      },
+      error: (err) => {
+        this.error = mensajeError(err, 'No se pudo activar la cuenta.');
         this.cargando = false;
         this.cdr.markForCheck();
       }

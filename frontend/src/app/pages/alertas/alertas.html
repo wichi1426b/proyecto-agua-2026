@@ -4,13 +4,20 @@
   <div class="page-header">
     <div class="header-left">
       <h1 class="page-titulo">Alertas y Notificaciones</h1>
-      <p class="page-sub">Monitoreo de condiciones críticas — ISO 24512 / Ley 2066 / DS 24176</p>
+      <p class="page-sub">Monitoreo de condiciones críticas del sistema</p>
     </div>
     <div class="header-acciones">
       <button class="btn-atender-todas"
         *ngIf="tabActual === 'activas' && alertasActivas.length > 0"
         (click)="atenderTodas()">
         Marcar todas como atendidas
+      </button>
+      <button class="btn-atender-todas" *ngIf="esAdmin" (click)="limpiar('atendidas')">
+        Borrar alertas atendidas
+      </button>
+      <button class="btn-atender-todas" *ngIf="esAdmin" style="color:#e74c3c;border-color:#e74c3c55"
+        (click)="limpiar('todas')">
+        Borrar todo el historial
       </button>
     </div>
   </div>
@@ -373,6 +380,38 @@
         <button class="btn-cancelar" (click)="cerrarModal()">Cancelar</button>
         <button class="btn-guardar" (click)="guardarUmbral()">
           {{ modoEdicionUmbral ? 'Guardar cambios' : 'Crear umbral' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="aviso-atender" *ngIf="avisoAtender">{{ avisoAtender }}</div>
+
+  <div class="modal-overlay" *ngIf="alertaAtender" (click)="cerrarAtender()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3 class="modal-titulo">Atender alerta</h3>
+      <p class="atender-texto">{{ alertaAtender.mensaje }}<br><small>{{ alertaAtender.zona }} — {{ alertaAtender.tanque }}</small></p>
+      <div class="modal-form">
+        <label class="opcion-atender">
+          <input type="radio" name="accionAtender" value="enviar_personal" [(ngModel)]="accionAtender"/>
+          <span><b>Enviar personal técnico y avisar a los clientes</b><br>
+            Se envía un correo a los clientes afectados: irá personal a su domicilio y a quién llamar si no llega.</span>
+        </label>
+        <div class="form-grupo" *ngIf="accionAtender === 'enviar_personal'">
+          <label class="form-label">¿En cuántos días irá el personal?</label>
+          <input type="number" min="1" max="30" class="form-input" [(ngModel)]="diasAtender"/>
+        </div>
+        <label class="opcion-atender">
+          <input type="radio" name="accionAtender" value="revisada" [(ngModel)]="accionAtender"/>
+          <span><b>Solo marcar como vista</b><br>No se avisa a nadie.</span>
+        </label>
+        <div class="msg-error" *ngIf="resultadoAtender">{{ resultadoAtender }}</div>
+      </div>
+      <div class="modal-acciones">
+        <button class="btn-cancelar" (click)="cerrarAtender()">Cancelar</button>
+        <button class="btn-guardar" [disabled]="atendiendo" (click)="confirmarAtender()">
+          {{ atendiendo ? 'Enviando…' : 'Confirmar' }}
         </button>
       </div>
     </div>

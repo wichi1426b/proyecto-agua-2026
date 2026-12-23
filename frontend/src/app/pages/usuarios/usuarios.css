@@ -548,3 +548,5 @@
 }
 
 .btn-eliminar-confirm:hover { opacity: 0.9; }
+.msg-error { margin: 12px 0; padding: 10px 14px; border: 1px solid #e74c3c; border-radius: 8px; color: #ff7b6b; background: rgba(231, 76, 60, 0.1); font-size: 14px; }
+.btn-guardar:disabled { opacity: 0.6; cursor: default; }

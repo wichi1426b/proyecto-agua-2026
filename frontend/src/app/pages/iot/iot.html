@@ -110,6 +110,86 @@
   <!-- TAB DISPOSITIVOS -->
   <div *ngIf="tabActual === 'dispositivos'">
 
+    <div class="disp-acciones-top">
+      <button class="btn-disp-nuevo" (click)="nuevoDispositivo()" *ngIf="!mostrarFormDisp">
+        + Nuevo dispositivo
+      </button>
+    </div>
+    <div class="msg-exito" *ngIf="exitoDisp">{{ exitoDisp }}</div>
+    <div class="msg-error" *ngIf="errorDisp && !mostrarFormDisp">{{ errorDisp }}</div>
+
+    <div class="disp-form" *ngIf="mostrarFormDisp">
+      <h3 class="disp-form-titulo">{{ editandoDisp ? 'Editar dispositivo' : 'Nuevo dispositivo' }}</h3>
+      <div class="disp-form-grid">
+        <label>Nombre *
+          <input type="text" [(ngModel)]="formDisp.nombre" placeholder="Ej: Arduino Nivel — Tanque Norte"/>
+        </label>
+        <label>Tipo *
+          <select [(ngModel)]="formDisp.tipo">
+            <option value="arduino_nivel">Arduino de nivel</option>
+            <option value="arduino_ph">Arduino de pH</option>
+            <option value="gateway_mqtt">Gateway MQTT</option>
+          </select>
+        </label>
+        <div class="chk-prueba" *ngIf="formDisp.tipo !== 'gateway_mqtt'">
+          <strong>¿Asociar este dispositivo a un tanque de un cliente?</strong>
+          <small>Si es Sí, las lecturas (nivel y pH) y las alertas llegan a ese cliente, como si el
+            dispositivo estuviera instalado en su domicilio. Si es No, vigila una reserva principal.</small>
+          <div style="display:flex;gap:18px;margin-top:6px">
+            <label style="flex-direction:row;gap:6px;align-items:center">
+              <input type="radio" name="asocCliente" [value]="true" [(ngModel)]="formDisp.paraCliente" (ngModelChange)="formDisp.tanqueId = null"/> Sí
+            </label>
+            <label style="flex-direction:row;gap:6px;align-items:center">
+              <input type="radio" name="asocCliente" [value]="false" [(ngModel)]="formDisp.paraCliente" (ngModelChange)="formDisp.tanqueId = null"/> No
+            </label>
+          </div>
+        </div>
+        <label *ngIf="formDisp.tipo !== 'gateway_mqtt'">
+          {{ formDisp.paraCliente ? 'Tanque del cliente *' : 'Reserva que vigila *' }}
+          <select [(ngModel)]="formDisp.tanqueId">
+            <option [ngValue]="null">Seleccionar tanque</option>
+            <option *ngFor="let t of tanquesOpciones" [ngValue]="t.id">{{ etiquetaTanque(t) }}</option>
+          </select>
+          <small *ngIf="formDisp.paraCliente && !tanquesOpciones.length">
+            No hay tanques de clientes. Crea el domicilio y su tanque en Domicilios.</small>
+        </label>
+        <label>Direccion IP / puerto
+          <input type="text" [(ngModel)]="formDisp.ip" placeholder="192.168.1.101 o COM3"/>
+        </label>
+        <label>Version
+          <input type="text" [(ngModel)]="formDisp.version" placeholder="v1.0"/>
+        </label>
+        <label class="chk-prueba">
+          <span>
+            <input type="checkbox" [(ngModel)]="formDisp.esPrueba"/>
+            <strong>Prueba con lecturas ficticias</strong>
+          </span>
+          <small>Marca esto mientras el prototipo aun no esta instalado en su tanque.
+            El sistema generara lecturas de ejemplo cada 10 s (no son datos reales)
+            para poder mostrar el funcionamiento.</small>
+          <select *ngIf="formDisp.esPrueba" [(ngModel)]="formDisp.perfilPrueba" style="margin-top:8px">
+            <option value="normal">Lecturas normales (agua en buen estado)</option>
+            <option value="bajo">Nivel bajo / mínimo (genera aviso)</option>
+            <option value="critico">Crítico (nivel muy bajo / pH fuera de rango)</option>
+          </select>
+        </label>
+        <label>Estado
+          <select [(ngModel)]="formDisp.estado">
+            <option value="online">En linea</option>
+            <option value="offline">Sin conexion</option>
+            <option value="error">Con error</option>
+          </select>
+        </label>
+      </div>
+      <div class="msg-error" *ngIf="errorDisp">{{ errorDisp }}</div>
+      <div class="disp-form-botones">
+        <button class="btn-disp-cancelar" (click)="cancelarFormDisp()">Cancelar</button>
+        <button class="btn-disp-guardar" (click)="guardarDispositivo()" [disabled]="guardandoDisp">
+          {{ editandoDisp ? 'Guardar cambios' : 'Crear dispositivo' }}
+        </button>
+      </div>
+    </div>
+
     <!-- FILTROS -->
     <div class="filtros-bar">
       <div class="busqueda-wrap">
@@ -183,7 +263,9 @@
               </ng-container>
             </div>
             <div class="dispositivo-title">
-              <span class="dispositivo-nombre">{{ d.nombre }}</span>
+              <span class="dispositivo-nombre">{{ d.nombre }}
+                <span class="badge-prueba" *ngIf="d.esPrueba">PRUEBA · lecturas ficticias</span>
+              </span>
               <span class="dispositivo-tipo-badge"
                 [style.background]="getTipoColor(d.tipo) + '18'"
                 [style.color]="getTipoColor(d.tipo)">
@@ -271,6 +353,8 @@
               </span>
               {{ d.lecturas }} lecturas/min
             </div>
+            <button class="btn-reiniciar" (click)="editarDispositivo(d)">Editar</button>
+            <button class="btn-reiniciar btn-disp-borrar" (click)="eliminarDispositivo(d)">Eliminar</button>
             <button class="btn-reiniciar"
               *ngIf="d.estado !== 'online'"
               (click)="reiniciarDispositivo(d)">

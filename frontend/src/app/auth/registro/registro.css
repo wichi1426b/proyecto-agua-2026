@@ -536,3 +536,6 @@
 }
 
 .link-login:hover { text-decoration: underline; }
+.campo-error { display: block; margin-top: 4px; color: #ff7b6b; font-size: 12px; }
+.fuerza-barra { height: 6px; background: #1b3b55; border-radius: 4px; margin-top: 6px; overflow: hidden; }
+.fuerza-relleno { height: 100%; transition: width .25s, background .25s; }

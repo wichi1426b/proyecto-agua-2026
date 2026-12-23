@@ -23,6 +23,34 @@ export class MiAgua implements OnInit, OnDestroy {
   error = '';
   aviso = '';
 
+  // Reporte de fuga
+  fuga = { descripcion: '', severidad: 'leve' };
+  enviandoFuga = false;
+  avisoFuga = '';
+  errorFuga = '';
+
+  reportarFuga(): void {
+    if (this.fuga.descripcion.trim().length < 5) {
+      this.errorFuga = 'Describe la fuga (mínimo 5 caracteres).';
+      return;
+    }
+    this.enviandoFuga = true;
+    this.errorFuga = '';
+    this.avisoFuga = '';
+    this.apiService.reportarFuga({ descripcion: this.fuga.descripcion.trim(), severidad: this.fuga.severidad }).subscribe({
+      next: (r) => {
+        this.avisoFuga = r.mensaje;
+        this.fuga = { descripcion: '', severidad: 'leve' };
+        this.enviandoFuga = false;
+      },
+      error: (err) => {
+        const m = err?.error?.message;
+        this.errorFuga = Array.isArray(m) ? m.join('. ') : (m || 'No se pudo enviar el reporte.');
+        this.enviandoFuga = false;
+      }
+    });
+  }
+
   formulario = { zona: '', direccion: '', telefono: '', latitud: null as number | null, longitud: null as number | null };
   zonas = ['Zona Norte', 'Zona Sur', 'Zona Centro', 'Zona Este', 'Zona Oeste'];
 
@@ -48,8 +76,35 @@ export class MiAgua implements OnInit, OnDestroy {
     }
   }
 
+  private mapaZona: L.Map | null = null;
+
+  /** Mapa con SOLO la zona del cliente (circulo) y su vivienda */
+  private dibujarMiZona(): void {
+    this.mapaZona?.remove();
+    this.mapaZona = null;
+    const z = this.datos?.zonaInfo;
+    const el = document.getElementById('mapa-mi-zona');
+    if (!z || !el) return;
+    const mapa = L.map(el, { scrollWheelZoom: false }).setView([z.latitud, z.longitud], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap', maxZoom: 19,
+    }).addTo(mapa);
+    const circulo = L.circle([z.latitud, z.longitud], { radius: z.radioMetros, color: '#1e90d6', fillColor: '#1e90d6', fillOpacity: 0.2, weight: 2 })
+      .bindTooltip(z.nombre, { permanent: true, direction: 'center' }).addTo(mapa);
+    const d = this.datos.domicilio;
+    let limites = circulo.getBounds();
+    if (d?.latitud != null && d?.longitud != null) {
+      const icono = L.divIcon({ className: '', html: '<div class="pin-domicilio"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
+      L.marker([d.latitud, d.longitud], { icon: icono }).bindTooltip('Tu vivienda').addTo(mapa);
+      limites = limites.extend([d.latitud, d.longitud]);
+    }
+    mapa.fitBounds(limites.pad(0.15));
+    this.mapaZona = mapa;
+  }
+
   ngOnDestroy(): void {
     clearInterval(this.intervalo);
+    this.mapaZona?.remove();
     this.mapa?.remove();
     this.mapa = null;
   }
@@ -60,7 +115,9 @@ export class MiAgua implements OnInit, OnDestroy {
         this.datos = datos;
         this.cargando = false;
         this.error = '';
+        if (datos.zonasLista?.length) this.zonas = datos.zonasLista;
         if (this.vista === 'domicilio') this.prepararFormulario();
+        if (this.vista === 'estado') setTimeout(() => this.dibujarMiZona());
       },
       error: (err) => {
         this.cargando = false;

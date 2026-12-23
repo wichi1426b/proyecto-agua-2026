@@ -5,9 +5,13 @@
     <div class="header-left">
       <h1 class="page-titulo">Zonas y Sectores</h1>
       <p class="page-sub">
-        Distribución hídrica — Potosí, Bolivia — Ley 300
+        Distribución hídrica — Potosí, Bolivia
       </p>
     </div>
+    <button class="btn-nuevo" style="margin-right:8px" (click)="verMapa()"
+      *ngIf="vistaActual === 'lista'">
+      Ver mapa de zonas
+    </button>
     <button class="btn-nuevo" (click)="abrirFormulario()"
       *ngIf="vistaActual === 'lista'">
       <svg viewBox="0 0 24 24" fill="none" width="16" height="16">
@@ -89,6 +93,7 @@
 
   <!-- VISTA LISTA -->
   <div *ngIf="vistaActual === 'lista'">
+    <div class="msg-error" *ngIf="error">{{ error }}</div>
 
     <!-- FILTROS -->
     <div class="filtros-bar">
@@ -378,6 +383,19 @@
     </div>
   </div>
 
+  <!-- VISTA MAPA -->
+  <div *ngIf="vistaActual === 'mapa'" class="mapa-zonas-wrap">
+    <button class="btn-cancelar" (click)="cancelar()">← Volver a la lista</button>
+    <div id="mapa-zonas" class="mapa-zonas"></div>
+    <div class="leyenda-zonas">
+      <span *ngFor="let z of zonas" class="leyenda-item">
+        <i [style.background]="colorZona(z)"></i>{{ z.nombre }}
+        <small>({{ z.totalDomicilios }} dom. · {{ z.nivelPromedio }} %)</small>
+      </span>
+      <span *ngIf="!zonas.length" class="leyenda-item">No hay zonas registradas.</span>
+    </div>
+  </div>
+
   <!-- VISTA FORMULARIO -->
   <div *ngIf="vistaActual === 'formulario'" class="formulario-wrap">
     <div class="form-header">
@@ -390,12 +408,26 @@
       </p>
     </div>
 
+    <div class="zonas-existentes">
+      <b>Zonas ya creadas ({{ zonas.length }})</b>
+      <div class="leyenda-zonas" *ngIf="zonas.length; else sinZonas">
+        <span class="leyenda-item" *ngFor="let z of zonas">
+          <i [style.background]="colorZona(z)"></i>{{ z.nombre }}
+        </span>
+      </div>
+      <ng-template #sinZonas><small>Todavía no hay zonas.</small></ng-template>
+    </div>
+
     <div class="form-grid">
       <div class="form-grupo">
         <label class="form-label">Nombre de la zona *</label>
         <input type="text" class="form-input"
-          placeholder="Ej: Zona Norte"
+          placeholder="Ej: Zona Noreste"
           [(ngModel)]="formulario.nombre"/>
+        <small class="msg-error" *ngIf="zonaRepetida">
+          Ya existe la zona "{{ zonaRepetida.nombre }}". Usa otro nombre.</small>
+        <small *ngIf="!zonaRepetida && zonasParecidas.length" style="color:#f39c12">
+          Ojo, ya hay zonas parecidas: {{ nombresParecidos }}.</small>
       </div>
       <div class="form-grupo">
         <label class="form-label">Sector *</label>
@@ -427,34 +459,14 @@
         </select>
       </div>
       <div class="form-grupo">
-        <label class="form-label">Total domicilios</label>
-        <input type="number" class="form-input" placeholder="0"
-          [(ngModel)]="formulario.totalDomicilios"/>
-      </div>
-      <div class="form-grupo">
-        <label class="form-label">Domicilios activos</label>
-        <input type="number" class="form-input" placeholder="0"
-          [(ngModel)]="formulario.domiciliosActivos"/>
-      </div>
-      <div class="form-grupo">
         <label class="form-label">Población</label>
         <input type="number" class="form-input" placeholder="0"
           [(ngModel)]="formulario.poblacion"/>
       </div>
       <div class="form-grupo">
-        <label class="form-label">Cobertura (%)</label>
-        <input type="number" class="form-input"
-          placeholder="0 - 100" min="0" max="100"
-          [(ngModel)]="formulario.cobertura"/>
-      </div>
-      <div class="form-grupo">
-        <label class="form-label">
-          Nivel promedio (%)
-          <!-- TODO: valor automático desde sensores Arduino -->
-        </label>
-        <input type="number" class="form-input"
-          placeholder="0 - 100" min="0" max="100"
-          [(ngModel)]="formulario.nivelPromedio"/>
+        <label class="form-label">Radio del círculo (metros) *</label>
+        <input type="number" class="form-input" min="100" max="20000" step="50"
+          [(ngModel)]="formulario.radioMetros" (ngModelChange)="redibujarCirculo()"/>
       </div>
       <div class="form-grupo">
         <label class="form-label">Consumo mensual (m³)</label>
@@ -463,9 +475,21 @@
       </div>
     </div>
 
+    <div class="form-grupo form-grupo-full" style="margin:12px 0">
+      <label class="form-label">Ubicación de la zona * — haz clic en el mapa para marcar su centro
+        (las zonas ya creadas se ven tenues con su nombre)</label>
+      <div id="mapa-form-zona" class="mapa-zonas" style="height:300px"></div>
+      <small style="color:#94b5cc">
+        Centro: {{ formulario.latitud ?? '—' }}, {{ formulario.longitud ?? '—' }}.
+        Domicilios, cobertura y nivel promedio se calculan solos con los datos reales.
+      </small>
+    </div>
+
+    <div class="msg-error" *ngIf="error">{{ error }}</div>
+
     <div class="form-acciones">
       <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
-      <button class="btn-guardar" (click)="guardarZona()">
+      <button class="btn-guardar" (click)="guardarZona()" [disabled]="cargando">
         <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
           <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"
             stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>

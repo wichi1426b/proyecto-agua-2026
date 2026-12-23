@@ -1,7 +1,8 @@
 import {
   Entity, PrimaryGeneratedColumn, Column,
-  CreateDateColumn, UpdateDateColumn, OneToMany
+  CreateDateColumn, UpdateDateColumn, OneToMany, BeforeInsert
 } from 'typeorm';
+import { generarCodigoAcceso } from '../codigo-acceso';
 
 export enum RolUsuario {
   ADMINISTRADOR = 'administrador',
@@ -43,8 +44,22 @@ export class Usuario {
   @Column({ default: true })
   activo: boolean;
 
+  // Cuenta creada por auto-registro que espera la aprobacion del administrador
+  @Column({ default: false })
+  pendienteAprobacion: boolean;
+
   @Column({ nullable: true })
   zona: string;
+
+  // Codigo personal unico: el administrador lo entrega al cliente para
+  // que active su cuenta sin volver a registrarse.
+  @Column({ type: 'varchar', length: 20, unique: true, nullable: true })
+  codigoAcceso: string | null;
+
+  @BeforeInsert()
+  asignarCodigoAcceso() {
+    if (!this.codigoAcceso) this.codigoAcceso = generarCodigoAcceso();
+  }
 
   @Column({ nullable: true })
   ultimoAcceso: Date;

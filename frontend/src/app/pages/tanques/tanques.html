@@ -101,6 +101,9 @@
       </div>
     </div>
 
+    <div class="msg-error" *ngIf="error">{{ error }}</div>
+    <div class="msg-exito" *ngIf="exito">{{ exito }}</div>
+
     <!-- TABLA -->
     <div class="tabla-wrap">
       <table class="tabla">
@@ -125,6 +128,9 @@
                 <div>
                   <span class="cell-nombre">{{ t.nombre }}</span>
                   <span class="cell-dir">{{ t.direccion }}</span>
+                  <span class="cell-dir" *ngIf="t.tipo === 'domiciliario'">
+                    {{ domicilioDe(t) ? 'Cliente: ' + domicilioDe(t).nombre + ' ' + domicilioDe(t).apellido : 'Sin domicilio asignado' }}
+                  </span>
                 </div>
               </div>
             </td>
@@ -241,17 +247,13 @@
         <label class="form-label">Zona *</label>
         <select class="form-input form-select" [(ngModel)]="formulario.zona">
           <option value="">Seleccionar zona</option>
-          <option value="Zona Norte">Zona Norte</option>
-          <option value="Zona Sur">Zona Sur</option>
-          <option value="Zona Centro">Zona Centro</option>
-          <option value="Zona Este">Zona Este</option>
-          <option value="Zona Oeste">Zona Oeste</option>
+          <option *ngFor="let z of zonas" [value]="z.nombre">{{ z.nombre }}</option>
         </select>
       </div>
 
       <div class="form-grupo">
         <label class="form-label">
-          Capacidad ({{ formulario.tipo === 'principal' ? 'm³' : 'Litros' }}) *
+          Capacidad (litros) *
         </label>
         <input type="number" class="form-input"
           [placeholder]="formulario.tipo === 'principal' ? '50000' : '1100'"
@@ -329,11 +331,27 @@
         </div>
       </div>
 
+      <div class="form-grupo form-grupo-full" *ngIf="formulario.tipo === 'domiciliario'">
+        <label class="form-label">Domicilio / cliente que recibe esta agua</label>
+        <select class="form-input form-select" [(ngModel)]="domicilioId">
+          <option [ngValue]="null">Sin asignar</option>
+          <option *ngFor="let d of domiciliosElegibles" [ngValue]="d.id">
+            {{ d.nombre }} {{ d.apellido }} — {{ d.direccion }} ({{ d.zona }})
+          </option>
+        </select>
+        <span class="form-hint">
+          Solo se listan domicilios de la misma zona del tanque. El cliente vinculado vera este tanque en "Mis tanques"
+          y recibira los avisos de calidad.
+        </span>
+      </div>
+
     </div>
+
+    <div class="msg-error" *ngIf="error">{{ error }}</div>
 
     <div class="form-acciones">
       <button class="btn-cancelar" (click)="cancelar()">Cancelar</button>
-      <button class="btn-guardar" (click)="guardarTanque()">
+      <button class="btn-guardar" (click)="guardarTanque()" [disabled]="cargando">
         <svg viewBox="0 0 24 24" fill="none" width="15" height="15">
           <path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"
             stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>

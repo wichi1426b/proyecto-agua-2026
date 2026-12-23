@@ -16,12 +16,57 @@
 
     <!-- ESTADO DEL AGUA -->
     <ng-container *ngIf="vista === 'estado'">
+      <div *ngIf="datos.estadoCuenta === 'pendiente_aprobacion'" class="etapa">
+        <b>Solicitud recibida.</b> El administrador está validando tu domicilio. Después, personal técnico
+        irá a instalar el sistema de monitoreo en tu casa. Te avisaremos por correo.
+      </div>
+      <div *ngIf="datos.estadoCuenta === 'sin_instalacion'" class="etapa">
+        <b>Falta la instalación.</b> Tu domicilio fue validado. Cuando se instale el sistema en tu casa,
+        aquí verás el estado de tu agua y el nivel de tu tanque.
+      </div>
+
+      <div *ngIf="datos.estadoCuenta === 'operativa' && datos.domicilio?.estado === 'instalado'" class="etapa">
+        <b>Dispositivo instalado.</b> Estamos verificando que tu tanque envíe lecturas. En cuanto el servicio
+        quede activo verás aquí el nivel y la calidad de tu agua.
+      </div>
+
+      <section class="tarjeta" *ngIf="datos.zonaInfo">
+        <h2>Tu zona: {{ datos.zonaInfo.nombre }}</h2>
+        <div id="mapa-mi-zona" class="mapa-mi-zona"></div>
+        <p class="nota" *ngIf="datos.zonaInfo.dentro === true">
+          El círculo es tu zona de servicio y el punto rojo es tu vivienda: estás dentro de la cobertura.
+          El personal asociará tu tanque y colocará el sensor.</p>
+        <p class="mensaje aviso" *ngIf="datos.zonaInfo.dentro === false">
+          Tu vivienda está a {{ datos.zonaInfo.distanciaMetros }} m del centro de la zona, fuera del rango de cobertura
+          ({{ datos.zonaInfo.radioMetros }} m). Comunícate con el personal para coordinar la instalación.</p>
+        <p class="nota" *ngIf="datos.zonaInfo.dentro === null">
+          Aún no marcaste tu vivienda en el mapa. <a routerLink="/mi-domicilio">Márcala aquí</a>.</p>
+      </section>
+
       <div class="veredicto" [ngClass]="datos.agua.veredicto">
         <span class="veredicto-icono">{{ icono(datos.agua.veredicto) }}</span>
         <span class="veredicto-titulo">{{ titulo(datos.agua.veredicto) }}</span>
       </div>
 
-      <p *ngIf="datos.agua.fuentes.length === 0" class="nota">No hay tanques registrados para tu zona.</p>
+      <ng-container *ngFor="let t of datos.tanques">
+        <div *ngIf="t.asignado && t.estadoNivel !== 'optimo'" class="alerta-nivel" [class.critico]="t.estadoNivel === 'critico'">
+          ⚠ {{ t.estadoNivel === 'critico' ? 'Nivel CRÍTICO' : 'Nivel bajo' }} en tu tanque <b>{{ t.nombre }}</b>: {{ t.nivelActual }} %.
+          {{ t.estadoNivel === 'critico' ? 'Ahorra agua: el suministro podría interrumpirse.' : 'Usa el agua con moderación.' }}
+        </div>
+      </ng-container>
+
+      <section *ngIf="datos.reservas?.length" class="tarjeta">
+        <h2>Reservas de agua de tu zona</h2>
+        <div *ngFor="let r of datos.reservas" style="margin-bottom:8px">
+          <b>{{ r.nombre }}</b> — {{ r.nivelActual }} %
+          <span [class.nivel-bajo]="r.estadoNivel !== 'optimo'">
+            ({{ r.estadoNivel === 'optimo' ? 'Óptimo' : r.estadoNivel === 'minimo' ? 'Bajo' : 'Crítico' }})
+          </span>
+          <div class="barra"><div class="barra-nivel" [style.width.%]="r.nivelActual"></div></div>
+        </div>
+        <p class="nota">Si la reserva baja, te enviaremos un aviso para que conserves el agua.</p>
+      </section>
+
 
       <section *ngFor="let f of datos.agua.fuentes" class="tarjeta">
         <h2>{{ f.nombre }}</h2>
@@ -43,14 +88,14 @@
 
     <!-- TANQUES -->
     <ng-container *ngIf="vista === 'tanques'">
-      <p *ngIf="datos.tanques.length === 0" class="nota">No hay tanques registrados para tu zona.</p>
+      <p *ngIf="datos.tanques.length === 0" class="nota">Aún no tienes un tanque asignado: falta la instalación en tu domicilio.</p>
       <div class="rejilla">
         <section *ngFor="let t of datos.tanques" class="tarjeta">
           <h2>{{ t.nombre }} <span *ngIf="t.asignado" class="etiqueta">Asignado a tu casa</span></h2>
           <p class="nota">{{ t.direccion }}</p>
           <p *ngIf="t.distanciaKm !== null" class="nota">A {{ t.distanciaKm }} km de tu domicilio</p>
           <div class="barra"><div class="barra-nivel" [style.width.%]="t.nivelActual"></div></div>
-          <p>Nivel: {{ t.nivelActual }} %</p>
+          <p>Nivel: {{ t.nivelActual }} % — <b [class.nivel-bajo]="t.estadoNivel !== 'optimo'">{{ t.estadoNivel === 'optimo' ? 'Óptimo' : t.estadoNivel === 'minimo' ? 'Bajo (mínimo)' : 'Crítico' }}</b></p>
           <p class="estado-tanque" [ngClass]="t.agua.veredicto">{{ icono(t.agua.veredicto) }} {{ titulo(t.agua.veredicto) }}</p>
         </section>
       </div>
@@ -77,6 +122,27 @@
       <p *ngIf="aviso" class="mensaje exito">{{ aviso }}</p>
       <button type="button" (click)="guardar()" [disabled]="guardando">
         {{ guardando ? 'Guardando...' : 'Guardar domicilio' }}
+      </button>
+    </section>
+
+    <section *ngIf="vista === 'domicilio' && datos.domicilio" class="tarjeta formulario">
+      <h2>Reportar una fuga en mi domicilio</h2>
+      <p class="nota">Si tienes una fuga, avísanos: el personal técnico recibirá una orden de trabajo y irá a tu casa.</p>
+      <label>¿Qué pasa?
+        <input type="text" [(ngModel)]="fuga.descripcion" name="fugaDescripcion" maxlength="200"
+          placeholder="Ej. Sale agua de la tubería junto al medidor"/>
+      </label>
+      <label>Gravedad
+        <select [(ngModel)]="fuga.severidad" name="fugaSeveridad">
+          <option value="leve">Leve (gotea)</option>
+          <option value="moderada">Moderada (sale bastante agua)</option>
+          <option value="grave">Grave (se pierde mucha agua)</option>
+        </select>
+      </label>
+      <p *ngIf="errorFuga" class="mensaje error">{{ errorFuga }}</p>
+      <p *ngIf="avisoFuga" class="mensaje exito">{{ avisoFuga }}</p>
+      <button type="button" (click)="reportarFuga()" [disabled]="enviandoFuga">
+        {{ enviandoFuga ? 'Enviando...' : 'Enviar reporte' }}
       </button>
     </section>
   </ng-container>

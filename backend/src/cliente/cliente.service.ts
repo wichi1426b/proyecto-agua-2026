@@ -1,13 +1,20 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { tieneTanque } from '../domicilios/tanques-domicilio';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Usuario } from '../usuarios/entities/usuario.entity';
 import { Domicilio, EstadoDomicilio } from '../domicilios/entities/domicilio.entity';
-import { Tanque, TipoTanque } from '../tanques/entities/tanque.entity';
+import { Tanque } from '../tanques/entities/tanque.entity';
 import { CalidadAgua } from '../calidad/entities/calidad.entity';
 import { evaluarAgua, veredictoGeneral } from './evaluar-agua';
 import { GuardarDomicilioDto } from './dto/guardar-domicilio.dto';
+import { AlertasService } from '../alertas/alertas.service';
+import { CategoriaAlerta, TipoAlerta } from '../alertas/entities/alerta.entity';
+import { TipoTanque } from '../tanques/entities/tanque.entity';
+import { Fuga } from '../red/entities/fuga.entity';
+import { Zona } from '../zonas/entities/zona.entity';
+import { ReportarFugaDto } from './dto/reportar-fuga.dto';
 
 @Injectable()
 export class ClienteService {
@@ -17,7 +24,10 @@ export class ClienteService {
     @InjectRepository(Domicilio) private domicilioRepo: Repository<Domicilio>,
     @InjectRepository(Tanque) private tanqueRepo: Repository<Tanque>,
     @InjectRepository(CalidadAgua) private calidadRepo: Repository<CalidadAgua>,
+    @InjectRepository(Fuga) private fugaRepo: Repository<Fuga>,
+    @InjectRepository(Zona) private zonaRepo: Repository<Zona>,
     private configService: ConfigService,
+    private alertas: AlertasService,
   ) {}
 
   private buscarDomicilio(usuarioId: number) {
@@ -33,12 +43,11 @@ export class ClienteService {
     const zona = domicilio?.zona || usuario.zona || null;
     const vigenciaDias = Number(this.configService.get('CALIDAD_VIGENCIA_DIAS') || 7);
 
-    // Tanques principales de su zona y, si tiene, el tanque asignado a su domicilio.
-    // Los tanques domiciliarios de otras casas no se muestran.
+    // Solo el tanque que el administrador asigno a su domicilio. Sin asignacion
+    // no se muestra ningun tanque (ni por zona ni de otras casas).
     const activos = await this.tanqueRepo.find({ where: { activo: true } });
     const visibles = activos.filter((t) =>
-      (t.tipo === TipoTanque.PRINCIPAL && t.zona === zona) ||
-      (!!domicilio?.tanqueAsignado && t.nombre === domicilio.tanqueAsignado));
+      tieneTanque(domicilio?.tanqueAsignado, t.nombre));
 
     const tanques = await Promise.all(visibles.map(async (t) => {
       const medicion = await this.calidadRepo.findOne({ where: { tanqueId: t.id }, order: { id: 'DESC' } });
@@ -49,8 +58,9 @@ export class ClienteService {
         zona: t.zona,
         direccion: t.direccion,
         nivelActual: t.nivelActual,
+        estadoNivel: t.estado,
         capacidad: t.capacidad,
-        asignado: t.nombre === domicilio?.tanqueAsignado,
+        asignado: tieneTanque(domicilio?.tanqueAsignado, t.nombre),
         distanciaKm: this.distanciaKm(domicilio, t),
         agua: evaluarAgua(medicion, vigenciaDias),
       };
@@ -58,11 +68,41 @@ export class ClienteService {
     tanques.sort((a, b) =>
       Number(b.asignado) - Number(a.asignado) || (a.distanciaKm ?? 1e9) - (b.distanciaKm ?? 1e9));
 
-    // El estado del agua sale del tanque asignado si ya tiene mediciones; si no, de los de su zona
-    const asignado = tanques.find((t) => t.asignado && t.agua.fechaMedicion);
-    const fuente = asignado ? [asignado] : tanques.filter((t) => t.tipo === TipoTanque.PRINCIPAL);
+    // El estado del agua sale solo de su tanque asignado (sin tanque: sin datos)
+    const fuente = tanques.filter((t) => t.asignado);
+
+    // En que etapa del servicio esta el cliente
+    const estadoCuenta = usuario.pendienteAprobacion
+      ? 'pendiente_aprobacion'
+      : (!domicilio?.tanqueAsignado ? 'sin_instalacion' : 'operativa');
+
+    // Reservas (lagunas / tanques principales) de su zona: informativo
+    const reservas = domicilio ? activos
+      .filter((t) => t.tipo === TipoTanque.PRINCIPAL && t.zona === domicilio.zona)
+      .map((t) => ({ id: t.id, nombre: t.nombre, nivelActual: t.nivelActual, estadoNivel: t.estado })) : [];
+
+    // Solo la zona del cliente (nunca las demas): su circulo y si su vivienda cae dentro
+    const zonaCliente = zona ? await this.zonaRepo.findOne({ where: { nombre: zona } }) : null;
+    let zonaInfo: any = null;
+    if (zonaCliente) {
+      const km = domicilio ? this.distanciaKm(domicilio, zonaCliente as any) : null;
+      zonaInfo = {
+        nombre: zonaCliente.nombre,
+        latitud: zonaCliente.latitud,
+        longitud: zonaCliente.longitud,
+        radioMetros: zonaCliente.radioMetros || 800,
+        dentro: km == null ? null : km * 1000 <= (zonaCliente.radioMetros || 800),
+        distanciaMetros: km == null ? null : Math.round(km * 1000),
+      };
+    }
+    // Nombres de zonas para el formulario de domicilio del cliente
+    const zonasLista = (await this.zonaRepo.find({ order: { nombre: 'ASC' } })).map((z) => z.nombre);
 
     return {
+      estadoCuenta,
+      zonaInfo,
+      zonasLista,
+      reservas,
       usuario: { nombre: usuario.nombre, apellido: usuario.apellido, telefono: usuario.telefono },
       zona,
       domicilio: domicilio && {
@@ -95,7 +135,17 @@ export class ClienteService {
       estado: EstadoDomicilio.PENDIENTE,
     });
 
-    // Si se muda de zona, el tanque instalado ya no corresponde
+    // Si cambia de direccion o de zona, el tanque instalado ya no corresponde
+    const seMudo = !!existente && (existente.zona !== dto.zona || existente.direccion !== dto.direccion);
+    if (seMudo) {
+      this.alertas.avisarPersonal({
+        tipo: TipoAlerta.INFO,
+        categoria: CategoriaAlerta.SOLICITUD,
+        mensaje: `Cambio de domicilio: ${usuario.nombre} ${usuario.apellido}`,
+        detalle: `Nuevo: ${dto.direccion} (${dto.zona}). Antes: ${existente!.direccion} (${existente!.zona}). Requiere nueva instalacion.`,
+        zona: dto.zona,
+      });
+    }
     if (existente && existente.zona !== dto.zona) {
       domicilio.tanqueAsignado = null as any;
       domicilio.fechaInstalacion = null as any;
@@ -110,6 +160,34 @@ export class ClienteService {
     await this.usuarioRepo.save(usuario);
 
     return this.resumen(usuarioId);
+  }
+
+  /** El cliente avisa de una fuga en su domicilio: queda para el personal con una orden de trabajo */
+  async reportarFuga(usuarioId: number, dto: ReportarFugaDto) {
+    const usuario = await this.usuarioRepo.findOne({ where: { id: usuarioId } });
+    if (!usuario) throw new NotFoundException('Usuario no encontrado');
+    const domicilio = await this.buscarDomicilio(usuarioId);
+    if (!domicilio) {
+      throw new BadRequestException('Registra primero tu domicilio para poder reportar una fuga.');
+    }
+    const fuga = await this.fugaRepo.save(this.fugaRepo.create({
+      sector: `Domicilio de ${usuario.nombre} ${usuario.apellido}`.slice(0, 100),
+      zona: domicilio.zona,
+      ubicacion: domicilio.direccion.slice(0, 200),
+      severidad: (dto.severidad || 'leve') as any,
+      descripcion: dto.descripcion,
+      reportadoPor: `${usuario.nombre} ${usuario.apellido}`.slice(0, 100),
+      latitud: domicilio.latitud,
+      longitud: domicilio.longitud,
+    }));
+    this.alertas.avisarPersonal({
+      tipo: dto.severidad === 'grave' ? TipoAlerta.CRITICO : TipoAlerta.WARNING,
+      categoria: CategoriaAlerta.FUGA,
+      mensaje: `Fuga reportada por ${usuario.nombre} ${usuario.apellido}`,
+      detalle: `${domicilio.direccion} (${domicilio.zona}): ${dto.descripcion}`,
+      zona: domicilio.zona,
+    });
+    return { mensaje: 'Recibimos tu reporte. El personal tecnico ira a tu domicilio.', id: fuga.id };
   }
 
   private distanciaKm(domicilio: Domicilio | null, tanque: Tanque): number | null {

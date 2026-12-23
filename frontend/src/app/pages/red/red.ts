@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
+import { mensajeError } from '../../shared/mensaje-error';
 
 @Component({
   selector: 'app-red',
@@ -13,7 +14,7 @@ import { ApiService } from '../../shared/services/api';
 })
 export class Red implements OnInit {
 
-  tabActual: 'resumen' | 'sectores' | 'fugas' | 'nuevo-sector' | 'nueva-fuga' = 'resumen';
+  tabActual: 'resumen' | 'sectores' | 'fugas' | 'nuevo-sector' | 'nueva-fuga' = 'fugas';
   filtroZona = 'todos';
   filtroEstado = 'todos';
   busqueda = '';
@@ -65,13 +66,7 @@ export class Red implements OnInit {
 
   constructor(private apiService: ApiService) {
     escucharSubRuta((sub) => {
-      const mapa: Record<string, any> = {
-        'estado': 'resumen',
-        'mapa': 'sectores',
-        'zonas': 'sectores',
-        'fugas': 'fugas',
-        'presion': 'sectores',
-      };
+      const mapa: Record<string, any> = { 'fugas': 'fugas', 'nueva': 'nueva-fuga' };
       if (mapa[sub]) this.tabActual = mapa[sub];
     });
   }
@@ -172,7 +167,7 @@ export class Red implements OnInit {
           setTimeout(() => this.mensajeExito = '', 3000);
         },
         error: (err) => {
-          this.error = err.error?.message || 'Error al actualizar sector';
+          this.error = mensajeError(err, 'Error al actualizar sector');
           this.guardando = false;
         }
       });
@@ -186,7 +181,7 @@ export class Red implements OnInit {
           setTimeout(() => this.mensajeExito = '', 3000);
         },
         error: (err) => {
-          this.error = err.error?.message || 'Error al crear sector';
+          this.error = mensajeError(err, 'Error al crear sector');
           this.guardando = false;
         }
       });
@@ -197,15 +192,16 @@ export class Red implements OnInit {
     if (!confirm(`Eliminar ${sector.nombre}?`)) return;
     this.apiService.eliminarSector(sector.id).subscribe({
       next: () => { this.cargarDatos(); },
-      error: () => {}
+      error: (err) => { alert(mensajeError(err, 'No se pudo eliminar el sector.')); }
     });
   }
 
   guardarFuga(): void {
-    if (!this.formularioFuga.sector || !this.formularioFuga.ubicacion) {
-      this.error = 'Completa todos los campos obligatorios';
+    if (!this.formularioFuga.ubicacion?.trim() || this.formularioFuga.ubicacion.trim().length < 5) {
+      this.error = 'Indica la ubicación exacta de la fuga (mín. 5 caracteres).';
       return;
     }
+    if (!this.formularioFuga.sector?.trim()) this.formularioFuga.sector = this.formularioFuga.zona;
 
     this.guardando = true;
     this.error = '';
@@ -219,7 +215,7 @@ export class Red implements OnInit {
         setTimeout(() => this.mensajeExito = '', 3000);
       },
       error: (err) => {
-        this.error = err.error?.message || 'Error al registrar fuga';
+        this.error = mensajeError(err, 'No se pudo registrar la fuga.');
         this.guardando = false;
       }
     });
@@ -230,7 +226,7 @@ export class Red implements OnInit {
       next: () => {
         fuga.estado = 'en_reparacion';
       },
-      error: () => {}
+      error: (err) => { alert(mensajeError(err, 'No se pudo actualizar la fuga.')); }
     });
   }
 
@@ -239,7 +235,7 @@ export class Red implements OnInit {
       next: () => {
         fuga.estado = 'reparada';
       },
-      error: () => {}
+      error: (err) => { alert(mensajeError(err, 'No se pudo actualizar la fuga.')); }
     });
   }
 
@@ -247,8 +243,59 @@ export class Red implements OnInit {
     if (!confirm(`Eliminar registro de fuga en ${fuga.ubicacion}?`)) return;
     this.apiService.eliminarFuga(fuga.id).subscribe({
       next: () => { this.cargarDatos(); },
-      error: () => {}
+      error: (err) => { alert(mensajeError(err, 'No se pudo eliminar la fuga.')); }
     });
+  }
+
+  /** Orden de trabajo imprimible: el tecnico la lleva, la firma y la sella en el lugar */
+  imprimirOrden(f: any): void {
+    const e = (t: any) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+    const hoy = new Date().toLocaleString('es-BO');
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Orden de trabajo N° ${e(f.id)}</title>
+<style>
+body{font-family:Arial,sans-serif;margin:32px;color:#111}
+h1{margin:0;font-size:22px} .sub{color:#555;margin:2px 0 18px}
+table{width:100%;border-collapse:collapse;margin-bottom:14px}
+td,th{border:1px solid #888;padding:8px;font-size:14px;vertical-align:top} th{background:#eee;text-align:left;width:32%}
+.firmas{display:flex;gap:24px;margin-top:40px} .firma{flex:1;text-align:center;font-size:13px}
+.linea{border-top:1px solid #000;margin-top:60px;padding-top:4px}
+.caja{height:70px}
+@media print{button{display:none}}
+</style></head><body>
+<h1>AquaMonitor — ORDEN DE TRABAJO N° ${e(f.id)}</h1>
+<div class="sub">Reparación de fuga · Emitida el ${e(hoy)}</div>
+<table>
+<tr><th>Zona</th><td>${e(f.zona)}</td></tr>
+<tr><th>Referencia (barrio / domicilio)</th><td>${e(f.sector)}</td></tr>
+<tr><th>Ubicación exacta</th><td>${e(f.ubicacion)}</td></tr>
+<tr><th>Severidad</th><td>${e(f.severidad)}</td></tr>
+<tr><th>Pérdida estimada</th><td>${e(f.perdidaEstimada)} L/h</td></tr>
+<tr><th>Descripción del problema</th><td>${e(f.descripcion || '—')}</td></tr>
+<tr><th>Reportado por</th><td>${e(f.reportadoPor || '—')}</td></tr>
+<tr><th>Fecha de detección</th><td>${e(f.fechaDeteccion)}</td></tr>
+</table>
+<table>
+<tr><th>Técnico responsable</th><td class="caja"></td></tr>
+<tr><th>Fecha y hora de llegada</th><td class="caja"></td></tr>
+<tr><th>Trabajo realizado</th><td class="caja"></td></tr>
+<tr><th>Materiales utilizados</th><td class="caja"></td></tr>
+<tr><th>Fecha y hora de finalización</th><td class="caja"></td></tr>
+</table>
+<div class="firmas">
+<div class="firma"><div class="linea">Firma del técnico</div></div>
+<div class="firma"><div class="linea">Firma y sello del cliente / encargado del lugar</div></div>
+<div class="firma"><div class="linea">Sello de la entidad</div></div>
+</div>
+<p style="margin-top:30px"><button onclick="window.print()">Imprimir</button></p>
+<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script>
+</body></html>`;
+    const w = window.open('', '_blank');
+    if (!w) {
+      alert('El navegador bloqueó la ventana. Permite las ventanas emergentes para imprimir la orden.');
+      return;
+    }
+    w.document.write(html);
+    w.document.close();
   }
 
   cancelar(): void {

@@ -1,9 +1,12 @@
 import {
-  Controller, Get, Post, Body,
+  Controller, Get, Post, Put, Delete, Body,
   Param, ParseIntPipe, Query, UseGuards
 } from '@nestjs/common';
 import { IotService } from './iot.service';
 import { LecturaMqttDto } from './dto/lectura-mqtt.dto';
+import {
+  CrearDispositivoDto, ActualizarDispositivoDto
+} from './dto/guardar-dispositivo.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -19,6 +22,27 @@ export class IotController {
   @Roles(RolUsuario.ADMINISTRADOR, RolUsuario.OPERADOR)
   findAllDispositivos() {
     return this.iotService.findAllDispositivos();
+  }
+
+  @Post('dispositivos')
+  @Roles(RolUsuario.ADMINISTRADOR)
+  crearDispositivo(@Body() dto: CrearDispositivoDto) {
+    return this.iotService.crearDispositivo(dto);
+  }
+
+  @Put('dispositivos/:id')
+  @Roles(RolUsuario.ADMINISTRADOR)
+  actualizarDispositivo(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ActualizarDispositivoDto
+  ) {
+    return this.iotService.actualizarDispositivo(id, dto);
+  }
+
+  @Delete('dispositivos/:id')
+  @Roles(RolUsuario.ADMINISTRADOR)
+  eliminarDispositivo(@Param('id', ParseIntPipe) id: number) {
+    return this.iotService.eliminarDispositivo(id);
   }
 
   @Get('lecturas')

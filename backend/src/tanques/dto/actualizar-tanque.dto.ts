@@ -1,6 +1,6 @@
 import {
   IsString, IsNumber, IsOptional,
-  IsEnum, IsBoolean, Min, Max
+  IsEnum, IsBoolean, IsInt, Min, Max
 } from 'class-validator';
 import { TipoTanque, EstadoTanque } from '../entities/tanque.entity';
 
@@ -52,4 +52,10 @@ export class ActualizarTanqueDto {
   @IsOptional()
   @IsNumber()
   longitud?: number;
+
+  // Domicilio (y por tanto cliente) que recibe agua de este tanque.
+  // Solo aplica a tanques domiciliarios; null/ausente = sin asignar.
+  @IsOptional()
+  @IsInt()
+  domicilioId?: number | null;
 }

@@ -33,3 +33,22 @@ describe('plantillaAviso', () => {
     expect(plantillaAviso('precaucion', datos).asunto).toContain('precaucion');
   });
 });
+
+import { decidirAvisoNivel } from './reglas';
+
+describe('decidirAvisoNivel', () => {
+  it('avisa al bajar a minimo o critico', () => {
+    expect(decidirAvisoNivel('optimo', 'minimo')).toBe('nivel_minimo');
+    expect(decidirAvisoNivel('minimo', 'critico')).toBe('nivel_critico');
+    expect(decidirAvisoNivel(null, 'critico')).toBe('nivel_critico');
+  });
+  it('avisa la recuperacion solo si antes estaba bajo', () => {
+    expect(decidirAvisoNivel('critico', 'optimo')).toBe('nivel_recuperado');
+    expect(decidirAvisoNivel('optimo', 'optimo')).toBeNull();
+    expect(decidirAvisoNivel(null, 'optimo')).toBeNull();
+  });
+  it('no repite el aviso si el estado no cambio', () => {
+    expect(decidirAvisoNivel('minimo', 'minimo')).toBeNull();
+    expect(decidirAvisoNivel('critico', 'critico')).toBeNull();
+  });
+});

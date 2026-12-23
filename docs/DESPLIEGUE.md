@@ -68,7 +68,6 @@ Al crearla, guarda estos datos (los pide el backend):
 | `JWT_EXPIRES_IN` | `8h` |
 | `SERIAL_ENABLED` | `false` (en la nube no hay Arduino por USB) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | tu administrador inicial (clave larga) |
-| `REGISTRO_CODIGO_INVITACION` | código secreto para la demo (opcional pero recomendado) |
 | `CORS_ORIGIN` | se completa en el paso 4 |
 
 4. Despliega. Cuando termine, abre `https://TU-API.onrender.com/api/health`: debe responder `{"status":"ok",...}`.
@@ -130,7 +129,6 @@ Sin esas variables el sistema funciona en **modo simulado**: registra el aviso p
 
 ## Control de acceso a la demo
 
-- `REGISTRO_CODIGO_INVITACION`: solo se registra quien conozca el código.
 - `REGISTRO_ABIERTO=false`: cierra el registro por completo (el administrador crea las cuentas).
 - Cuando pagues un dominio propio: añádelo en Vercel y agrégalo a `CORS_ORIGIN`.
 

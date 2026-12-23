@@ -5,6 +5,7 @@ import { Subscription } from 'rxjs';
 import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
 import { WebsocketService } from '../../shared/services/websocket';
+import { mensajeError } from '../../shared/mensaje-error';
 
 interface DispositivoIoT {
   id: number;
@@ -21,6 +22,7 @@ interface DispositivoIoT {
   ip: string;
   protocolo: string;
   lecturas: number;
+  esPrueba?: boolean;
 }
 
 interface LogDispositivo {
@@ -28,6 +30,7 @@ interface LogDispositivo {
   dispositivo: string;
   tipo: 'info' | 'warning' | 'error' | 'conexion';
   mensaje: string;
+  esPrueba?: boolean;
   fecha: string;
   hora: string;
 }
@@ -202,6 +205,152 @@ export class SerialService implements OnModuleInit {
   }
 }`;
 
+  // ---- Alta / edicion / baja de dispositivos ----
+  mostrarFormDisp = false;
+  editandoDisp: number | null = null;
+  formDisp: any = {};
+  tanquesLista: any[] = [];
+  guardandoDisp = false;
+  errorDisp = '';
+  exitoDisp = '';
+
+  nuevoDispositivo(): void {
+    this.editandoDisp = null;
+    this.formDisp = { tipo: 'arduino_nivel', paraCliente: true, tanqueId: null, ip: '', version: '', estado: 'offline', esPrueba: false, perfilPrueba: 'normal' };
+    this.errorDisp = '';
+    this.mostrarFormDisp = true;
+    this.cargarTanquesLista();
+  }
+
+  editarDispositivo(d: DispositivoIoT): void {
+    this.editandoDisp = d.id;
+    this.formDisp = {
+      nombre: d.nombre, tipo: d.tipo,
+      tanqueId: d.tanqueId || null,
+      paraCliente: this.esTanqueCliente(d.tanqueId),
+      ip: d.ip || '', version: d.version || '', estado: d.estado,
+      esPrueba: !!d.esPrueba, perfilPrueba: (d as any).perfilPrueba || 'normal',
+    };
+    this.errorDisp = '';
+    this.mostrarFormDisp = true;
+    this.cargarTanquesLista();
+  }
+
+  cancelarFormDisp(): void {
+    this.mostrarFormDisp = false;
+    this.editandoDisp = null;
+    this.errorDisp = '';
+  }
+
+  domiciliosLista: any[] = [];
+
+  private cargarTanquesLista(): void {
+    this.apiService.getTanques().subscribe({
+      next: (t) => {
+        this.tanquesLista = t;
+        if (this.editandoDisp) this.formDisp.paraCliente = this.esTanqueCliente(this.formDisp.tanqueId);
+        this.cdr.detectChanges();
+      },
+      error: () => {}
+    });
+    this.apiService.getDomicilios().subscribe({
+      next: (d) => { this.domiciliosLista = d; this.cdr.detectChanges(); },
+      error: () => {}
+    });
+  }
+
+  esTanqueCliente(id: number | null): boolean {
+    const t = this.tanquesLista.find(x => x.id === id);
+    return t ? t.tipo === 'domiciliario' : false;
+  }
+
+  /** Tanques que se pueden elegir segun la respuesta: de clientes (domiciliarios) o reservas */
+  get tanquesOpciones(): any[] {
+    const tipo = this.formDisp?.paraCliente ? 'domiciliario' : 'principal';
+    return this.tanquesLista.filter(t => t.tipo === tipo);
+  }
+
+  /** Dueno del tanque (cliente del domicilio que lo tiene asignado) */
+  duenoTanque(t: any): string {
+    const dom = this.domiciliosLista.find(d =>
+      String(d.tanqueAsignado || '').split(' | ').includes(t.nombre));
+    return dom ? `${dom.nombre} ${dom.apellido}`.trim() : '';
+  }
+
+  etiquetaTanque(t: any): string {
+    const dueno = this.duenoTanque(t);
+    return dueno ? `${t.nombre} — ${dueno} (${t.zona})` : `${t.nombre} (${t.zona})`;
+  }
+
+  guardarDispositivo(): void {
+    const f = this.formDisp;
+    if (!f.nombre?.trim() || f.nombre.trim().length < 3) {
+      this.errorDisp = 'El nombre es obligatorio (minimo 3 caracteres)';
+      return;
+    }
+    const ip = (f.ip || '').trim();
+    if (ip && !/^(\d{1,3}(\.\d{1,3}){3}|COM\d{1,3}|\/dev\/tty\w+)$/i.test(ip)) {
+      this.errorDisp = 'La direccion debe ser una IP (192.168.1.50) o un puerto serial (COM3)';
+      return;
+    }
+    if (ip && /^\d/.test(ip) && ip.split('.').some((n: string) => Number(n) > 255)) {
+      this.errorDisp = 'Cada numero de la IP debe estar entre 0 y 255';
+      return;
+    }
+    const ver = (f.version || '').trim();
+    if (ver && !/^v?\d+(\.\d+){0,2}$/i.test(ver)) {
+      this.errorDisp = 'La version debe verse asi: v1.0 o 2.1.4';
+      return;
+    }
+    if (f.tipo !== 'gateway_mqtt' && !f.tanqueId) {
+      this.errorDisp = f.paraCliente
+        ? 'Elige el tanque del cliente al que se asocia este dispositivo'
+        : 'Elige la reserva que vigila este dispositivo';
+      return;
+    }
+    this.guardandoDisp = true;
+    this.errorDisp = '';
+    const datos: any = {
+      nombre: f.nombre.trim(), tipo: f.tipo,
+      ip: ip || undefined, version: ver || undefined, estado: f.estado,
+      esPrueba: !!f.esPrueba, perfilPrueba: f.perfilPrueba || 'normal',
+    };
+    if (f.tanqueId) datos.tanqueId = Number(f.tanqueId);
+
+    const peticion = this.editandoDisp
+      ? this.apiService.actualizarDispositivo(this.editandoDisp, datos)
+      : this.apiService.crearDispositivo(datos);
+    peticion.subscribe({
+      next: () => {
+        this.exitoDisp = this.editandoDisp ? 'Dispositivo actualizado.' : 'Dispositivo creado.';
+        setTimeout(() => { this.exitoDisp = ''; this.cdr.detectChanges(); }, 4000);
+        this.guardandoDisp = false;
+        this.cancelarFormDisp();
+        this.cargarDispositivos();
+      },
+      error: (err) => {
+        this.errorDisp = mensajeError(err, 'No se pudo guardar el dispositivo.');
+        this.guardandoDisp = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  eliminarDispositivo(d: DispositivoIoT): void {
+    if (!confirm(`Eliminar el dispositivo "${d.nombre}"?`)) return;
+    this.apiService.eliminarDispositivo(d.id).subscribe({
+      next: () => {
+        this.exitoDisp = 'Dispositivo eliminado.';
+        setTimeout(() => { this.exitoDisp = ''; this.cdr.detectChanges(); }, 4000);
+        this.cargarDispositivos();
+      },
+      error: (err) => {
+        this.errorDisp = mensajeError(err, 'No se pudo eliminar el dispositivo.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
   constructor(
     private apiService: ApiService,
     private wsService: WebsocketService,
@@ -276,9 +425,10 @@ export class SerialService implements OnModuleInit {
         this.logs = lecturas.map(l => ({
           id: l.id,
           dispositivo: l.tanqueNombre || 'Arduino Uno',
+          esPrueba: String(l.dispositivoId || '').startsWith('PRUEBA'),
           tipo: l.tipo === 'nivel' ? 'info' :
                 l.tipo === 'ph' ? 'warning' : 'info',
-          mensaje: `Lectura ${l.tipo}: ${l.valor} ${l.unidad || '%'} — ${l.tanqueNombre}`,
+          mensaje: `${String(l.dispositivoId || '').startsWith('PRUEBA') ? '[PRUEBA — ficticia] ' : ''}Lectura ${l.tipo}: ${l.valor} ${l.unidad || '%'} — ${l.tanqueNombre}`,
           fecha: new Date(l.fechaLectura).toLocaleDateString('es'),
           hora: new Date(l.fechaLectura).toLocaleTimeString('es'),
         }));

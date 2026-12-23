@@ -8,11 +8,15 @@ import { AuthService } from './auth.service';
 import { JwtStrategy } from './jwt.strategy';
 import { Usuario } from '../usuarios/entities/usuario.entity';
 import { Domicilio } from '../domicilios/entities/domicilio.entity';
+import { AlertasModule } from '../alertas/alertas.module';
+import { NotificacionesModule } from '../notificaciones/notificaciones.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Usuario, Domicilio]),
     PassportModule,
+    AlertasModule,
+    NotificacionesModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({

@@ -85,7 +85,7 @@
     <!-- TANQUES -->
     <div class="panel panel-tanques">
       <div class="panel-header">
-        <span class="panel-titulo">Niveles de Tanques</span>
+        <span class="panel-titulo">Niveles de reservas y tanques</span>
         <span class="panel-sub">Tiempo real — Red Principal</span>
         <!-- TODO: datos en tiempo real desde sensor ultrasónico Arduino -->
       </div>
@@ -137,25 +137,7 @@
   </div>
 
   <!-- FILA SECUNDARIA -->
-  <div class="fila-secundaria">
-
-    <!-- GRÁFICO CONSUMO SEMANAL -->
-    <div class="panel panel-grafico">
-      <div class="panel-header">
-        <span class="panel-titulo">Consumo Semanal</span>
-        <span class="panel-sub">Últimos 7 días — m³</span>
-        <!-- TODO: datos históricos desde PostgreSQL -->
-      </div>
-      <div class="grafico-barras">
-        <div *ngFor="let d of consumoSemanal" class="barra-col">
-          <span class="barra-valor">{{ d.valor }}</span>
-          <div class="barra-wrap">
-            <div class="barra-fill" [style.height.%]="getBarHeight(d.valor)"></div>
-          </div>
-          <span class="barra-dia">{{ d.dia }}</span>
-        </div>
-      </div>
-    </div>
+  <div class="fila-secundaria" style="grid-template-columns:1fr">
 
     <!-- ZONAS -->
     <div class="panel panel-zonas">

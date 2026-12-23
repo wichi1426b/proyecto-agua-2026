@@ -64,6 +64,14 @@ export class Dispositivo {
   @Column({ nullable: true })
   ultimaConexion: Date;
 
+  // Dispositivo de PRUEBA: genera lecturas ficticias (no son reales)
+  @Column({ type: 'boolean', default: false })
+  esPrueba: boolean;
+
+  // Perfil de las lecturas ficticias: normal | bajo | critico
+  @Column({ length: 10, default: 'normal' })
+  perfilPrueba: string;
+
   // TODO: dispositivo Arduino real con sensor HC-SR04 o PH-4502C
   @CreateDateColumn()
   fechaRegistro: Date;

@@ -15,6 +15,8 @@ export enum CategoriaAlerta {
   SUMINISTRO = 'suministro',
   CONSUMO = 'consumo',
   DISPOSITIVO = 'dispositivo',
+  SOLICITUD = 'solicitud',
+  FUGA = 'fuga',
 }
 
 export enum EstadoAlerta {

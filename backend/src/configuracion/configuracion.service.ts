@@ -12,6 +12,36 @@ export class ConfiguracionService {
     private configRepo: Repository<Configuracion>,
   ) {}
 
+  private cache = new Map<string, { valor: string | null; hasta: number }>();
+
+  /** Valor de un parametro (con cache de 30 s para no consultar la BD en cada lectura) */
+  async valor(clave: string, defecto: string): Promise<string> {
+    const hit = this.cache.get(clave);
+    if (hit && hit.hasta > Date.now()) return hit.valor ?? defecto;
+    let valor: string | null = null;
+    try { valor = await this.findByClave(clave); } catch { /* usa el defecto */ }
+    this.cache.set(clave, { valor, hasta: Date.now() + 30_000 });
+    return valor ?? defecto;
+  }
+
+  async numero(clave: string, defecto: number): Promise<number> {
+    const n = parseFloat(await this.valor(clave, String(defecto)));
+    return Number.isFinite(n) ? n : defecto;
+  }
+
+  async activo(clave: string, defecto = true): Promise<boolean> {
+    return (await this.valor(clave, String(defecto))) === 'true';
+  }
+
+  /** Datos que cualquier usuario con sesion puede ver (nombre, ciudad, sonido) */
+  async publica() {
+    return {
+      nombreSistema: await this.valor('nombre_sistema', 'AquaMonitor'),
+      ciudad: await this.valor('ciudad', 'Potosi'),
+      sonidoAlertas: await this.activo('alertas_sonido', true),
+    };
+  }
+
   async findAll(): Promise<Configuracion[]> {
     return this.configRepo.find({
       order: { grupo: 'ASC', clave: 'ASC' }
@@ -43,7 +73,9 @@ export class ConfiguracionService {
       config = this.configRepo.create(dto);
     }
 
-    return this.configRepo.save(config);
+    const guardada = await this.configRepo.save(config);
+    this.cache.clear();
+    return guardada;
   }
 
   async upsertMultiple(
@@ -59,9 +91,6 @@ export class ConfiguracionService {
   }
 
   async inicializarConfiguracion(): Promise<void> {
-    const count = await this.configRepo.count();
-    if (count > 0) return;
-
     const configInicial = [
       // General
       { clave: 'nombre_sistema', valor: 'AquaMonitor Potosi', grupo: 'general', descripcion: 'Nombre del sistema' },
@@ -79,7 +108,11 @@ export class ConfiguracionService {
       { clave: 'turbidez_maxima', valor: '5', grupo: 'umbrales', descripcion: 'Turbidez maxima en NTU — DS 24176' },
       // Notificaciones
       { clave: 'notificaciones_activas', valor: 'true', grupo: 'notificaciones', descripcion: 'Activar notificaciones' },
-      { clave: 'alertas_email', valor: 'false', grupo: 'notificaciones', descripcion: 'Enviar alertas por email' },
+      { clave: 'alertas_email', valor: 'false', grupo: 'notificaciones', descripcion: 'Enviar alertas criticas por correo al administrador' },
+      { clave: 'email_alertas', valor: '', grupo: 'notificaciones', descripcion: 'Correo que recibe las alertas criticas' },
+      { clave: 'alertas_sonido', valor: 'true', grupo: 'notificaciones', descripcion: 'Sonido en el navegador cuando llega una alerta nueva' },
+      { clave: 'contacto_atencion', valor: '', grupo: 'notificaciones', descripcion: 'Telefono o correo al que llaman los clientes si el personal no llega' },
+      { clave: 'alertas_silencio_horas', valor: '24', grupo: 'notificaciones', descripcion: 'Horas sin repetir una alerta ya atendida mientras el problema siga' },
       // MQTT
       { clave: 'mqtt_broker', valor: '192.168.1.1', grupo: 'mqtt', descripcion: 'Direccion del broker MQTT' },
       { clave: 'mqtt_puerto', valor: '1883', grupo: 'mqtt', descripcion: 'Puerto MQTT' },
@@ -89,13 +122,17 @@ export class ConfiguracionService {
       { clave: 'jwt_expiracion', valor: '8h', grupo: 'seguridad', descripcion: 'Expiracion del token JWT' },
       { clave: 'intentos_login', valor: '5', grupo: 'seguridad', descripcion: 'Intentos de login permitidos' },
       { clave: 'bloqueo_minutos', valor: '15', grupo: 'seguridad', descripcion: 'Minutos de bloqueo por intentos fallidos' },
-      { clave: 'longitud_min_password', valor: '6', grupo: 'seguridad', descripcion: 'Longitud minima de contrasena' },
+      { clave: 'longitud_min_password', valor: '8', grupo: 'seguridad', descripcion: 'Longitud minima de contrasena' },
     ];
 
+    // Solo se crean los parametros que faltan: nunca se pisan los ya editados
+    const existentes = new Set((await this.configRepo.find()).map(c => c.clave));
+    let nuevos = 0;
     for (const c of configInicial) {
+      if (existentes.has(c.clave)) continue;
       await this.configRepo.save(this.configRepo.create(c));
+      nuevos++;
     }
-
-    console.log('Configuracion inicial creada');
+    if (nuevos) console.log(`Configuracion inicial: ${nuevos} parametros creados`);
   }
 }

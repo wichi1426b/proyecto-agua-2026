@@ -28,6 +28,7 @@ async function bootstrap() {
 
   const authService = app.get(AuthService);
   await authService.crearAdminInicial();
+  await authService.asignarCodigosFaltantes();
 
   const zonasService = app.get(ZonasService);
   await zonasService.inicializarZonas();

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { escucharSubRuta } from '../../shared/sub-ruta';
 import { ApiService } from '../../shared/services/api';
+import { mensajeError } from '../../shared/mensaje-error';
 
 interface Tanque {
   id: number;
@@ -37,9 +38,14 @@ export class Tanques implements OnInit {
   tanqueAEliminar: Tanque | null = null;
   cargando = false;
   error = '';
+  exito = '';
 
   tanques: Tanque[] = [];
   formulario: Partial<Tanque> = {};
+  zonas: any[] = [];
+  domicilios: any[] = [];
+  // Domicilio que recibe agua de este tanque (solo tanques domiciliarios)
+  domicilioId: number | null = null;
 
   constructor(private apiService: ApiService) {
     escucharSubRuta((sub) => {
@@ -52,6 +58,30 @@ export class Tanques implements OnInit {
 
   ngOnInit(): void {
     this.cargarTanques();
+    this.apiService.getZonas().subscribe({ next: (z) => (this.zonas = z), error: () => {} });
+    this.cargarDomicilios();
+  }
+
+  cargarDomicilios(): void {
+    this.apiService.getDomicilios().subscribe({
+      next: (d) => (this.domicilios = d),
+      error: () => {}
+    });
+  }
+
+  // Domicilio vinculado a un tanque (el vinculo es por nombre del tanque)
+  domicilioDe(t: { nombre: string }): any | null {
+    return this.domicilios.find(d => d.tanqueAsignado === t.nombre) || null;
+  }
+
+  // Domicilios que se pueden elegir: los libres, o el que ya tiene este tanque
+  get domiciliosElegibles(): any[] {
+    const actual = this.formulario.nombre;
+    const zona = this.formulario.zona;
+    return this.domicilios.filter(d =>
+      (!d.tanqueAsignado || d.tanqueAsignado === (this.tanqueSeleccionado?.nombre ?? actual)) &&
+      (!zona || d.zona === zona)
+    );
   }
 
   cargarTanques(): void {
@@ -67,7 +97,7 @@ export class Tanques implements OnInit {
         this.cargando = false;
       },
       error: (err) => {
-        this.error = 'Error al cargar tanques';
+        this.error = mensajeError(err, 'Error al cargar tanques');
         this.cargando = false;
       }
     });
@@ -105,11 +135,15 @@ export class Tanques implements OnInit {
   }
 
   abrirFormulario(tanque?: Tanque): void {
+    this.error = '';
+    this.tanqueSeleccionado = tanque || null;
     if (tanque) {
       this.modoEdicion = true;
       this.formulario = { ...tanque };
+      this.domicilioId = this.domicilioDe(tanque)?.id ?? null;
     } else {
       this.modoEdicion = false;
+      this.domicilioId = null;
       this.formulario = {
         tipo: 'principal',
         estado: 'optimo',
@@ -123,41 +157,57 @@ export class Tanques implements OnInit {
   }
 
   guardarTanque(): void {
-    if (!this.formulario.nombre || !this.formulario.zona || !this.formulario.direccion) {
-      this.error = 'Completa todos los campos obligatorios';
+    const f = this.formulario;
+    if (!f.nombre?.trim() || !f.zona || !f.direccion?.trim()) {
+      this.error = 'Completa todos los campos obligatorios (nombre, zona y direccion)';
+      return;
+    }
+    if (f.capacidad === undefined || f.capacidad === null || Number(f.capacidad) <= 0) {
+      this.error = 'La capacidad debe ser mayor que 0';
+      return;
+    }
+    const nivel = Number(f.nivelActual ?? 0);
+    if (isNaN(nivel) || nivel < 0 || nivel > 100) {
+      this.error = 'El nivel debe estar entre 0 y 100';
       return;
     }
 
     this.cargando = true;
     this.error = '';
 
-    if (this.modoEdicion && this.formulario.id) {
-      this.apiService.actualizarTanque(this.formulario.id, this.formulario).subscribe({
-        next: () => {
-          this.cargarTanques();
-          this.vistaActual = 'lista';
-          this.formulario = {};
-          this.cargando = false;
-        },
-        error: (err) => {
-          this.error = 'Error al actualizar tanque';
-          this.cargando = false;
-        }
-      });
-    } else {
-      this.apiService.crearTanque(this.formulario).subscribe({
-        next: () => {
-          this.cargarTanques();
-          this.vistaActual = 'lista';
-          this.formulario = {};
-          this.cargando = false;
-        },
-        error: (err) => {
-          this.error = 'Error al crear tanque';
-          this.cargando = false;
-        }
-      });
-    }
+    // Solo se envian los campos que el servidor acepta (no el registro completo)
+    const datos: any = {
+      nombre: f.nombre.trim(),
+      tipo: f.tipo,
+      zona: f.zona,
+      direccion: f.direccion.trim(),
+      capacidad: Number(f.capacidad),
+      nivelActual: nivel,
+      ph: f.ph === undefined || f.ph === null ? undefined : Number(f.ph),
+      estado: f.estado,
+      activo: f.activo,
+      domicilioId: f.tipo === 'domiciliario' ? this.domicilioId : null,
+    };
+
+    const peticion = this.modoEdicion && f.id
+      ? this.apiService.actualizarTanque(f.id, datos)
+      : this.apiService.crearTanque(datos);
+
+    peticion.subscribe({
+      next: () => {
+        this.cargarTanques();
+        this.cargarDomicilios();
+        this.vistaActual = 'lista';
+        this.formulario = {};
+        this.tanqueSeleccionado = null;
+        this.cargando = false;
+      },
+      error: (err) => {
+        this.error = mensajeError(err, this.modoEdicion
+          ? 'No se pudo actualizar el tanque.' : 'No se pudo crear el tanque.');
+        this.cargando = false;
+      }
+    });
   }
 
   confirmarEliminar(tanque: Tanque): void {
@@ -169,13 +219,16 @@ export class Tanques implements OnInit {
     if (!this.tanqueAEliminar) return;
 
     this.apiService.eliminarTanque(this.tanqueAEliminar.id).subscribe({
-      next: () => {
+      next: (r: any) => {
         this.cargarTanques();
+        this.cargarDomicilios();
         this.mostrarModalEliminar = false;
         this.tanqueAEliminar = null;
+        this.exito = r?.mensaje || 'Tanque eliminado.';
+        setTimeout(() => (this.exito = ''), 8000);
       },
       error: (err) => {
-        this.error = 'Error al eliminar tanque';
+        this.error = mensajeError(err, 'No se pudo eliminar el tanque.');
         this.mostrarModalEliminar = false;
       }
     });

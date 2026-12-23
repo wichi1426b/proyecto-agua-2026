@@ -68,6 +68,10 @@ export class Zona {
   @Column({ type: 'float', nullable: true })
   longitud: number;
 
+  // Radio (en metros) del circulo que dibuja la zona en el mapa
+  @Column({ type: 'int', default: 800 })
+  radioMetros: number;
+
   @CreateDateColumn()
   fechaCreacion: Date;
 

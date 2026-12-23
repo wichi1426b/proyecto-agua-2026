@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Response } from 'express';
@@ -9,6 +9,12 @@ import { Alerta } from '../alertas/entities/alerta.entity';
 import { Zona } from '../zonas/entities/zona.entity';
 import { Domicilio } from '../domicilios/entities/domicilio.entity';
 import { Lectura } from '../iot/entities/lectura.entity';
+import { Usuario } from '../usuarios/entities/usuario.entity';
+import { CalidadAgua } from '../calidad/entities/calidad.entity';
+import { Fuga } from '../red/entities/fuga.entity';
+import {
+  TIPOS_REPORTE, DatosReporte, escribirPDFTipo, escribirExcelTipo
+} from './reportes-tipo';
 
 @Injectable()
 export class ReportesService {
@@ -24,7 +30,114 @@ export class ReportesService {
     private domicilioRepo: Repository<Domicilio>,
     @InjectRepository(Lectura)
     private lecturaRepo: Repository<Lectura>,
+    @InjectRepository(Usuario)
+    private usuarioRepo: Repository<Usuario>,
+    @InjectRepository(CalidadAgua)
+    private calidadRepo: Repository<CalidadAgua>,
+    @InjectRepository(Fuga)
+    private fugaRepo: Repository<Fuga>,
   ) {}
+
+  // ─── REPORTES POR TIPO (datos reales, mismo estilo de siempre) ─────
+  async datosReporte(tipoId: string, desde?: string, hasta?: string): Promise<DatosReporte> {
+    const tipo = TIPOS_REPORTE.find((t) => t.id === tipoId);
+    if (!tipo) throw new BadRequestException(`Tipo de reporte desconocido: ${tipoId}`);
+    const fecha = /^\d{4}-\d{2}-\d{2}$/;
+    const d1 = desde && fecha.test(desde) ? desde : '';
+    const d2 = hasta && fecha.test(hasta) ? hasta : '';
+    const enPeriodo = (f?: Date | null) => {
+      if (!f) return true;
+      const dia = new Date(f).toISOString().slice(0, 10);
+      return (!d1 || dia >= d1) && (!d2 || dia <= d2);
+    };
+    const f = (x?: Date | null) => (x ? new Date(x).toLocaleString('es') : '—');
+    const contar = (lista: any[], clave: (x: any) => string) => {
+      const m: Record<string, number> = {};
+      lista.forEach((x) => { const k = clave(x) || '—'; m[k] = (m[k] || 0) + 1; });
+      return Object.entries(m).map(([etiqueta, valor]) => ({ etiqueta, valor }));
+    };
+
+    const r: DatosReporte = {
+      tipo, generado: new Date().toLocaleString('es'),
+      periodo: `${d1 || 'inicio'} a ${d2 || 'hoy'}`,
+      resumen: [], columnas: [], filas: [],
+    };
+
+    if (tipoId === 'tanques') {
+      const t = await this.tanqueRepo.find({ order: { nombre: 'ASC' } });
+      r.resumen = [
+        { etiqueta: 'Tanques registrados', valor: t.length },
+        { etiqueta: 'Creados en el periodo', valor: t.filter((x) => enPeriodo(x.fechaCreacion)).length },
+        { etiqueta: 'Principales (reservas)', valor: t.filter((x) => x.tipo === 'principal').length },
+        { etiqueta: 'Domiciliarios', valor: t.filter((x) => x.tipo !== 'principal').length },
+        { etiqueta: 'En nivel critico (menos de 25 %)', valor: t.filter((x) => x.nivelActual < 25).length },
+      ];
+      r.columnas = ['Tanque', 'Tipo', 'Zona', 'Nivel %', 'pH', 'Estado', 'Creado'];
+      r.filas = t.map((x) => [x.nombre, x.tipo, x.zona, x.nivelActual, x.ph ?? '—', x.estado, f(x.fechaCreacion)]);
+    } else if (tipoId === 'calidad') {
+      const m = (await this.calidadRepo.find({ order: { fechaMedicion: 'DESC' }, take: 2000 }))
+        .filter((x) => enPeriodo(x.fechaMedicion));
+      r.resumen = [
+        { etiqueta: 'Mediciones en el periodo', valor: m.length },
+        ...contar(m, (x) => x.estado).map((x) => ({ etiqueta: `Estado: ${x.etiqueta}`, valor: x.valor })),
+      ];
+      r.columnas = ['Fecha', 'Tanque', 'Zona', 'pH', 'Turbidez', 'Cloro', 'Temp. C', 'Estado'];
+      r.filas = m.map((x) => [f(x.fechaMedicion), x.tanqueNombre, x.zona, x.ph ?? '—',
+        x.turbidez ?? '—', x.cloro ?? '—', x.temperatura ?? '—', x.estado ?? '—']);
+    } else if (tipoId === 'usuarios') {
+      const u = await this.usuarioRepo.find({ order: { fechaRegistro: 'DESC' } });
+      r.resumen = [
+        { etiqueta: 'Usuarios en total', valor: u.length },
+        { etiqueta: 'Registrados en el periodo', valor: u.filter((x) => enPeriodo(x.fechaRegistro)).length },
+        { etiqueta: 'Pendientes de aprobacion', valor: u.filter((x) => x.pendienteAprobacion).length },
+        ...contar(u, (x) => x.rol).map((x) => ({ etiqueta: `Rol ${x.etiqueta}`, valor: x.valor })),
+      ];
+      r.columnas = ['Nombre', 'Correo', 'Rol', 'Estado', 'Registro'];
+      r.filas = u.map((x) => [`${x.nombre} ${x.apellido}`, x.email, x.rol,
+        x.pendienteAprobacion ? 'Pendiente' : (x.activo ? 'Activo' : 'Inactivo'), f(x.fechaRegistro)]);
+    } else if (tipoId === 'domicilios') {
+      const d = await this.domicilioRepo.find({ order: { fechaRegistro: 'DESC' } });
+      r.resumen = [
+        { etiqueta: 'Domicilios', valor: d.length },
+        { etiqueta: 'Registrados en el periodo', valor: d.filter((x) => enPeriodo(x.fechaRegistro)).length },
+        ...contar(d, (x) => x.estado).map((x) => ({ etiqueta: `Estado ${x.etiqueta}`, valor: x.valor })),
+        { etiqueta: 'Sin tanque asignado', valor: d.filter((x) => !x.tanqueAsignado).length },
+      ];
+      r.columnas = ['Cliente', 'Direccion', 'Zona', 'Estado', 'Tanques'];
+      r.filas = d.map((x) => [`${x.nombre} ${x.apellido}`, x.direccion, x.zona, x.estado, x.tanqueAsignado || '—']);
+    } else if (tipoId === 'alertas') {
+      const a = (await this.alertaRepo.find({ order: { fechaCreacion: 'DESC' } }))
+        .filter((x) => enPeriodo(x.fechaCreacion));
+      r.resumen = [
+        { etiqueta: 'Alertas en el periodo', valor: a.length },
+        { etiqueta: 'Activas', valor: a.filter((x) => x.estado === 'activa').length },
+        { etiqueta: 'Atendidas', valor: a.filter((x) => x.estado === 'atendida').length },
+        ...contar(a, (x) => x.categoria).map((x) => ({ etiqueta: `Categoria ${x.etiqueta}`, valor: x.valor })),
+      ];
+      r.columnas = ['Fecha', 'Tipo', 'Categoria', 'Mensaje', 'Zona', 'Estado'];
+      r.filas = a.map((x) => [f(x.fechaCreacion), x.tipo, x.categoria, x.mensaje, x.zona || '—', x.estado]);
+    } else {
+      const g = (await this.fugaRepo.find({ order: { fechaDeteccion: 'DESC' } }))
+        .filter((x) => enPeriodo(x.fechaDeteccion));
+      r.resumen = [
+        { etiqueta: 'Fugas en el periodo', valor: g.length },
+        ...contar(g, (x) => x.estado).map((x) => ({ etiqueta: `Estado ${x.etiqueta}`, valor: x.valor })),
+      ];
+      r.columnas = ['Fecha', 'Ubicacion', 'Zona', 'Gravedad', 'Estado'];
+      r.filas = g.map((x) => [f(x.fechaDeteccion), x.ubicacion || x.descripcion || '—', x.zona || '—', x.severidad, x.estado]);
+    }
+    return r;
+  }
+
+  async generarPDFTipo(res: Response, tipoId: string, desde?: string, hasta?: string): Promise<void> {
+    const datos = await this.datosReporte(tipoId, desde, hasta);
+    escribirPDFTipo(res, datos, `reporte-${tipoId}-aquamonitor.pdf`);
+  }
+
+  async generarExcelTipo(res: Response, tipoId: string, desde?: string, hasta?: string): Promise<void> {
+    const datos = await this.datosReporte(tipoId, desde, hasta);
+    await escribirExcelTipo(res, datos, `reporte-${tipoId}-aquamonitor.xlsx`);
+  }
 
   // ─── PDF REPORTE GENERAL ───────────────────────────────────────────
   async generarPDFGeneral(res: Response): Promise<void> {
@@ -83,7 +196,7 @@ export class ReportesService {
     doc.addPage();
     doc.rect(0, 0, 612, 60).fill('#0d1f35');
     doc.fillColor('#1e90d6').fontSize(16).font('Helvetica-Bold')
-      .text('Estado de Tanques — ISO 24512', 50, 20);
+      .text('Estado de Tanques', 50, 20);
 
     y = 80;
     // Encabezado tabla
@@ -199,8 +312,7 @@ export class ReportesService {
     // PIE DE PAGINA
     const totalPages = (doc as any)._pageBuffer?.length || 1;
     doc.fillColor('#4a7fa8').fontSize(8)
-      .text('AquaMonitor — Sistema de Gestion Hidrica Potosi, Bolivia', 50, 780)
-      .text(`ISO 24512 | ISO 24510 | DS 24176 | Ley 2066 | Ley 300`, 50, 792);
+      .text('AquaMonitor — Sistema de Gestion Hidrica Potosi, Bolivia', 50, 780);
 
     doc.end();
   }

@@ -10,11 +10,10 @@ import { Iot } from './pages/iot/iot';
 import { Domicilios } from './pages/domicilios/domicilios';
 import { Zonas } from './pages/zonas/zonas';
 import { Usuarios } from './pages/usuarios/usuarios';
-import { Prediccion } from './pages/prediccion/prediccion';
 import { Reportes } from './pages/reportes/reportes';
-import { Normativa } from './pages/normativa/normativa';
 import { Configuracion } from './pages/configuracion/configuracion';
 import { MiAgua } from './pages/mi-agua/mi-agua';
+import { Prototipos } from './pages/prototipos/prototipos';
 import { MisNotificaciones } from './pages/mis-notificaciones/mis-notificaciones';
 import { authGuard } from './auth/guards/auth-guard';
 import { rolGuard } from './auth/guards/rol-guard';
@@ -57,6 +56,13 @@ export const routes: Routes = [
     component: MiAgua,
     canActivate: [authGuard, rolGuard],
     data: { roles: ['usuario'], vista: 'domicilio' }
+  },
+
+  {
+    path: 'prototipos',
+    component: Prototipos,
+    canActivate: [authGuard, rolGuard],
+    data: { roles: ['administrador', 'operador'] }
   },
 
   // Alertas — admin y operador
@@ -162,18 +168,8 @@ export const routes: Routes = [
   },
 
   // Analítica — admin y operador
-  {
-    path: 'prediccion',
-    component: Prediccion,
-    canActivate: [authGuard, rolGuard],
-    data: { roles: ['administrador', 'operador'] }
-  },
-  {
-    path: 'prediccion/:sub',
-    component: Prediccion,
-    canActivate: [authGuard, rolGuard],
-    data: { roles: ['administrador', 'operador'] }
-  },
+  { path: 'prediccion', redirectTo: 'dashboard' },
+  { path: 'prediccion/:sub', redirectTo: 'dashboard' },
   {
     path: 'reportes',
     component: Reportes,
@@ -188,18 +184,8 @@ export const routes: Routes = [
   },
 
   // Normativa — admin y operador
-  {
-    path: 'normativa',
-    component: Normativa,
-    canActivate: [authGuard, rolGuard],
-    data: { roles: ['administrador', 'operador'] }
-  },
-  {
-    path: 'normativa/:sub',
-    component: Normativa,
-    canActivate: [authGuard, rolGuard],
-    data: { roles: ['administrador', 'operador'] }
-  },
+  { path: 'normativa', redirectTo: 'dashboard' },
+  { path: 'normativa/:sub', redirectTo: 'dashboard' },
 
   // Configuración — solo admin
   {

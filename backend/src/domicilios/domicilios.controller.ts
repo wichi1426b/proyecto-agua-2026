@@ -69,6 +69,15 @@ export class DomiciliosController {
     return this.domiciliosService.update(id, dto);
   }
 
+  @Post(':id/tanques')
+  @Roles(RolUsuario.ADMINISTRADOR, RolUsuario.OPERADOR)
+  agregarTanques(
+    @Param('id', ParseIntPipe) id: number,
+    @Body('cantidad', ParseIntPipe) cantidad: number,
+  ) {
+    return this.domiciliosService.agregarTanques(id, Math.min(Math.max(cantidad, 1), 20));
+  }
+
   @Patch(':id/instalar')
   @Roles(RolUsuario.ADMINISTRADOR, RolUsuario.OPERADOR)
   instalar(

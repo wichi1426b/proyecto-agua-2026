@@ -54,7 +54,8 @@ export class Domicilio {
   @Column({ nullable: true })
   fechaInstalacion: Date;
 
-  @Column({ length: 150, nullable: true })
+  // Nombres de los tanques del domicilio separados por " | " (ver tanques-domicilio.ts)
+  @Column({ length: 500, nullable: true })
   tanqueAsignado: string;
 
   @Column({ type: 'float', nullable: true })

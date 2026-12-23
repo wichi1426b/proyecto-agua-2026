@@ -81,6 +81,28 @@ export class ApiService {
     ).pipe(catchError(this.handleError));
   }
 
+  validarCodigoAcceso(codigo: string): Observable<any> {
+    return this.http.post(
+      `${this.BASE_URL}/auth/validar-codigo`, { codigo }
+    ).pipe(catchError(this.handleError));
+  }
+
+  // El cliente con codigo elige su contrasena y entra directo
+  activarConCodigo(codigo: string, password: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(
+      `${this.BASE_URL}/auth/activar-codigo`, { codigo, password }
+    ).pipe(
+      tap(res => {
+        localStorage.setItem('token', res.access_token);
+        localStorage.setItem('rol', res.usuario.rol);
+        localStorage.setItem('nombre', res.usuario.nombre);
+        localStorage.setItem('email', res.usuario.email);
+        localStorage.setItem('usuarioId', res.usuario.id.toString());
+      }),
+      catchError(this.handleError)
+    );
+  }
+
   getEstadoSerial(): Observable<any> {
   return this.http.get(
     `${this.BASE_URL}/serial/estado`,
@@ -102,6 +124,12 @@ getCumplimientoNormativo(): Observable<any> {
   ).pipe(catchError(err => this.handleAuthError(err)));
 }
 // CONFIGURACION
+getConfiguracionPublica(): Observable<any> {
+  return this.http.get<any>(
+    `${this.BASE_URL}/configuracion/publica`, { headers: this.getHeaders() }
+  );
+}
+
 getConfiguracion(grupo?: string): Observable<any[]> {
   let url = `${this.BASE_URL}/configuracion`;
   if (grupo) url += `?grupo=${grupo}`;
@@ -261,6 +289,42 @@ registrarAuditoria(datos: any): Observable<any> {
     return this.http.put(
       `${this.BASE_URL}/usuarios/${id}`,
       datos,
+      { headers: this.getHeaders() }
+    ).pipe(catchError(err => this.handleAuthError(err)));
+  }
+
+  reportarFuga(datos: { descripcion: string; severidad: string }): Observable<any> {
+    return this.http.post(`${this.BASE_URL}/cliente/fugas`, datos, { headers: this.getHeaders() })
+      .pipe(catchError(err => this.handleAuthError(err)));
+  }
+
+  // Prototipos simulados
+  getSimulacion(): Observable<any> {
+    return this.http.get(`${this.BASE_URL}/simulacion/estado`, { headers: this.getHeaders() })
+      .pipe(catchError(err => this.handleAuthError(err)));
+  }
+  accionSimulacion(accion: 'iniciar' | 'detener' | 'eliminar'): Observable<any> {
+    return this.http.post(`${this.BASE_URL}/simulacion/${accion}`, {}, { headers: this.getHeaders() })
+      .pipe(catchError(err => this.handleAuthError(err)));
+  }
+  escenarioSimulacion(id: number, escenario: string): Observable<any> {
+    return this.http.post(`${this.BASE_URL}/simulacion/escenario/${id}`, { escenario }, { headers: this.getHeaders() })
+      .pipe(catchError(err => this.handleAuthError(err)));
+  }
+
+  getReporteIntegridad(): Observable<any> {
+    return this.http.get(`${this.BASE_URL}/integridad/reporte`,
+      { headers: this.getHeaders() }).pipe(catchError(err => this.handleAuthError(err)));
+  }
+
+  limpiarIntegridad(): Observable<any> {
+    return this.http.post(`${this.BASE_URL}/integridad/limpiar`, {},
+      { headers: this.getHeaders() }).pipe(catchError(err => this.handleAuthError(err)));
+  }
+
+  aprobarUsuario(id: number): Observable<any> {
+    return this.http.patch(
+      `${this.BASE_URL}/usuarios/${id}/aprobar`, {},
       { headers: this.getHeaders() }
     ).pipe(catchError(err => this.handleAuthError(err)));
   }
@@ -455,10 +519,17 @@ registrarAuditoria(datos: any): Observable<any> {
     ).pipe(catchError(err => this.handleAuthError(err)));
   }
 
-  atenderAlerta(id: number): Observable<any> {
+  atenderAlerta(id: number, cuerpo: { accion?: 'revisada' | 'enviar_personal'; dias?: number } = {}): Observable<any> {
     return this.http.patch(
       `${this.BASE_URL}/alertas/${id}/atender`,
-      {},
+      cuerpo,
+      { headers: this.getHeaders() }
+    ).pipe(catchError(err => this.handleAuthError(err)));
+  }
+
+  limpiarAlertas(modo: 'atendidas' | 'todas'): Observable<any> {
+    return this.http.delete(
+      `${this.BASE_URL}/alertas/limpiar/${modo}`,
       { headers: this.getHeaders() }
     ).pipe(catchError(err => this.handleAuthError(err)));
   }
@@ -475,6 +546,27 @@ registrarAuditoria(datos: any): Observable<any> {
   getDispositivos(): Observable<any[]> {
     return this.http.get<any[]>(
       `${this.BASE_URL}/iot/dispositivos`,
+      { headers: this.getHeaders() }
+    ).pipe(catchError(err => this.handleAuthError(err)));
+  }
+
+  crearDispositivo(datos: any): Observable<any> {
+    return this.http.post(
+      `${this.BASE_URL}/iot/dispositivos`, datos,
+      { headers: this.getHeaders() }
+    ).pipe(catchError(err => this.handleAuthError(err)));
+  }
+
+  actualizarDispositivo(id: number, datos: any): Observable<any> {
+    return this.http.put(
+      `${this.BASE_URL}/iot/dispositivos/${id}`, datos,
+      { headers: this.getHeaders() }
+    ).pipe(catchError(err => this.handleAuthError(err)));
+  }
+
+  eliminarDispositivo(id: number): Observable<any> {
+    return this.http.delete(
+      `${this.BASE_URL}/iot/dispositivos/${id}`,
       { headers: this.getHeaders() }
     ).pipe(catchError(err => this.handleAuthError(err)));
   }
@@ -592,64 +684,67 @@ registrarAuditoria(datos: any): Observable<any> {
   }
 
   // REPORTES
-  descargarPDFGeneral(): void {
+  // Descarga un archivo del backend. Falla con un mensaje claro si el
+  // servidor responde con error (antes se guardaba un archivo roto).
+  async descargarArchivo(ruta: string, nombre: string): Promise<void> {
     const token = localStorage.getItem('token');
-    const url = `${this.BASE_URL}/reportes/pdf/general`;
-    fetch(url, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    })
-    .then(res => res.blob())
-    .then(blob => {
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = 'reporte-aquamonitor.pdf';
-      link.click();
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${this.BASE_URL}${ruta}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+    } catch {
+      throw new Error('No se pudo conectar con el servidor.');
+    }
+    if (!res.ok) {
+      throw new Error(res.status === 403
+        ? 'No tienes permiso para generar este reporte.'
+        : `El servidor no pudo generar el reporte (error ${res.status}).`);
+    }
+    const blob = await res.blob();
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = nombre;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   }
 
-  descargarExcelGeneral(): void {
+  async getDatosReporte(tipo: string, desde?: string, hasta?: string): Promise<any> {
     const token = localStorage.getItem('token');
-    const url = `${this.BASE_URL}/reportes/excel/general`;
-    fetch(url, {
+    const q = new URLSearchParams();
+    if (desde) q.set('desde', desde);
+    if (hasta) q.set('hasta', hasta);
+    const res = await fetch(`${this.BASE_URL}/reportes/datos/${tipo}?${q}`, {
       headers: { 'Authorization': `Bearer ${token}` }
-    })
-    .then(res => res.blob())
-    .then(blob => {
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = 'reporte-aquamonitor.xlsx';
-      link.click();
     });
+    if (!res.ok) throw new Error(`No se pudo armar el reporte (error ${res.status}).`);
+    return res.json();
   }
 
-  descargarPDFCalidad(): void {
-    const token = localStorage.getItem('token');
-    const url = `${this.BASE_URL}/reportes/pdf/calidad`;
-    fetch(url, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    })
-    .then(res => res.blob())
-    .then(blob => {
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = 'reporte-calidad-agua.pdf';
-      link.click();
-    });
+  descargarReporteTipo(tipo: string, formato: 'pdf' | 'excel', desde?: string, hasta?: string): Promise<void> {
+    const q = new URLSearchParams();
+    if (desde) q.set('desde', desde);
+    if (hasta) q.set('hasta', hasta);
+    return this.descargarArchivo(
+      `/reportes/${formato}/tipo/${tipo}?${q}`,
+      `reporte-${tipo}-aquamonitor.${formato === 'pdf' ? 'pdf' : 'xlsx'}`
+    );
   }
 
-  descargarExcelAlertas(): void {
-    const token = localStorage.getItem('token');
-    const url = `${this.BASE_URL}/reportes/excel/alertas`;
-    fetch(url, {
-      headers: { 'Authorization': `Bearer ${token}` }
-    })
-    .then(res => res.blob())
-    .then(blob => {
-      const link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = 'alertas-aquamonitor.xlsx';
-      link.click();
-    });
+  descargarPDFGeneral(): Promise<void> {
+    return this.descargarArchivo('/reportes/pdf/general', 'reporte-aquamonitor.pdf');
+  }
+
+  descargarExcelGeneral(): Promise<void> {
+    return this.descargarArchivo('/reportes/excel/general', 'reporte-aquamonitor.xlsx');
+  }
+
+  descargarPDFCalidad(): Promise<void> {
+    return this.descargarArchivo('/reportes/pdf/calidad', 'reporte-calidad-agua.pdf');
+  }
+
+  descargarExcelAlertas(): Promise<void> {
+    return this.descargarArchivo('/reportes/excel/alertas', 'alertas-aquamonitor.xlsx');
   }
 
   private handleError(error: any): Observable<never> {

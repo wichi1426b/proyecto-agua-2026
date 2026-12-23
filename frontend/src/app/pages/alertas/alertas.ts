@@ -9,7 +9,7 @@ import { WebsocketService } from '../../shared/services/websocket';
 interface Alerta {
   id: number;
   tipo: 'critico' | 'warning' | 'info';
-  categoria: 'nivel' | 'ph' | 'suministro' | 'consumo' | 'dispositivo';
+  categoria: 'nivel' | 'ph' | 'suministro' | 'consumo' | 'dispositivo' | 'solicitud' | 'fuga';
   mensaje: string;
   detalle: string;
   zona: string;
@@ -41,7 +41,7 @@ export class Alertas implements OnInit, OnDestroy {
 
   tabActual: 'activas' | 'historial' | 'umbrales' = 'activas';
   filtroTipo: 'todos' | 'critico' | 'warning' | 'info' = 'todos';
-  filtroCategoria: 'todos' | 'nivel' | 'ph' | 'suministro' | 'consumo' | 'dispositivo' = 'todos';
+  filtroCategoria: 'todos' | 'nivel' | 'ph' | 'suministro' | 'consumo' | 'dispositivo' | 'solicitud' | 'fuga' = 'todos';
   busqueda = '';
   mostrarModalUmbral = false;
   umbralEdicion: Partial<Umbral> = {};
@@ -187,13 +187,71 @@ export class Alertas implements OnInit, OnDestroy {
     return this.alertas.filter(a => a.atendida).length;
   }
 
+  // Atender: se elige entre solo marcarla o enviar personal y avisar a los clientes
+  alertaAtender: Alerta | null = null;
+  accionAtender: 'revisada' | 'enviar_personal' = 'enviar_personal';
+  diasAtender = 3;
+  atendiendo = false;
+  resultadoAtender = '';
+
   atenderAlerta(alerta: Alerta): void {
-    this.apiService.atenderAlerta(alerta.id).subscribe({
-      next: () => {
-        alerta.atendida = true;
-        alerta.atendidaPor = 'Administrador';
+    this.alertaAtender = alerta;
+    this.accionAtender = 'enviar_personal';
+    this.diasAtender = 3;
+    this.resultadoAtender = '';
+  }
+
+  cerrarAtender(): void {
+    this.alertaAtender = null;
+    this.resultadoAtender = '';
+  }
+
+  confirmarAtender(): void {
+    const alerta = this.alertaAtender;
+    if (!alerta) return;
+    const dias = Math.round(Number(this.diasAtender));
+    if (this.accionAtender === 'enviar_personal' && !(dias >= 1 && dias <= 30)) {
+      this.resultadoAtender = 'Los dias deben estar entre 1 y 30.';
+      return;
+    }
+    this.atendiendo = true;
+    const cuerpo = this.accionAtender === 'enviar_personal'
+      ? { accion: this.accionAtender, dias } : { accion: this.accionAtender };
+    this.apiService.atenderAlerta(alerta.id, cuerpo).subscribe({
+      next: (r: any) => {
+        this.atendiendo = false;
+        this.alertaAtender = null;
+        this.cargarAlertas();
+        if (typeof r?.clientesAvisados === 'number') {
+          this.avisoAtender = r.clientesAvisados > 0
+            ? `Alerta atendida. Se aviso por correo a ${r.clientesAvisados} cliente(s).`
+            : 'Alerta atendida. No hay clientes con correo activo asociados a este tanque.';
+        } else {
+          this.avisoAtender = 'Alerta marcada como atendida.';
+        }
+        setTimeout(() => { this.avisoAtender = ''; this.cdr.detectChanges(); }, 6000);
         this.cdr.detectChanges();
       },
+      error: () => {
+        this.atendiendo = false;
+        this.resultadoAtender = 'No se pudo atender la alerta. Intenta de nuevo.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+  avisoAtender = '';
+
+  get esAdmin(): boolean {
+    return localStorage.getItem('rol') === 'administrador';
+  }
+
+  limpiar(modo: 'atendidas' | 'todas'): void {
+    const texto = modo === 'todas'
+      ? 'Se borraran TODAS las alertas (activas e historial). Esta accion no se puede deshacer. ¿Continuar?'
+      : 'Se borraran las alertas ya atendidas. ¿Continuar?';
+    if (!confirm(texto)) return;
+    this.apiService.limpiarAlertas(modo).subscribe({
+      next: () => this.cargarAlertas(),
       error: () => {}
     });
   }
@@ -278,6 +336,8 @@ export class Alertas implements OnInit, OnDestroy {
       suministro: 'Suministro',
       consumo: 'Consumo',
       dispositivo: 'Dispositivo IoT',
+      solicitud: 'Solicitud de cliente',
+      fuga: 'Fuga reportada',
     };
     return labels[categoria] || categoria;
   }
@@ -289,6 +349,8 @@ export class Alertas implements OnInit, OnDestroy {
       suministro: '#9b59b6',
       consumo: '#f39c12',
       dispositivo: '#e74c3c',
+      solicitud: '#16a085',
+      fuga: '#c0392b',
     };
     return colores[categoria] || '#94b5cc';
   }
